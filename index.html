@@ -24,6 +24,8 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   button,select,input{font:inherit;color:inherit}
+  /* 連打してもダブルタップズームにならないようにする（ピンチズームは残る） */
+  button,select,input,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   button{cursor:pointer;min-height:40px}
   button:disabled{opacity:.38;cursor:default}
   .wrap{max-width:1220px;margin:0 auto;padding:14px 14px 34px}
@@ -271,9 +273,12 @@
   .ds-sync-row{display:flex;align-items:center;gap:8px;margin-top:2px}
   .ds-sync-row input[type=range]{flex:1;accent-color:var(--cyan);height:36px;margin:0;min-width:0}
   .ds-step{
-    flex:none;width:38px;height:38px;border-radius:999px;background:#1a2129;
-    border:1px solid var(--line2);color:var(--sub);font-size:16px;font-weight:700;line-height:1;
+    flex:none;width:44px;height:44px;border-radius:999px;background:#1a2129;
+    border:1px solid var(--line2);color:var(--sub);font-size:18px;font-weight:700;line-height:1;
+    /* 長押しリピート用：文字選択・長押しメニューを出さない */
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   }
+  .ds-step:active{background:#232e39;color:var(--text)}
   .ds-sync-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
   .ds-sync-btns button{
     background:#1a2129;border:1px solid var(--line2);border-radius:999px;
@@ -456,7 +461,7 @@
                 <div class="set-badge" id="curPreviewBadge">動画を選ぶと、ここにその時刻の姿勢が出ます</div>
               </div>
               <p class="set-preview-note">
-                スライダーを動かすと、動画がその時刻で止まって姿勢が表示されます。
+                スライダーを動かすと、動画がその時刻で止まって姿勢が表示されます。−／＋は長押しで連続調整できます。
                 <span style="color:var(--cyan)">■同期ポイント</span>
                 <span style="color:var(--lime)">■開始</span>
                 <span style="color:var(--orange)">■終了</span>
@@ -711,6 +716,43 @@
   var analyzeBtn=$("analyzeBtn"), cancelBtn=$("cancelBtn"), progress=$("progress"), progressBar=$("progressBar");
   var graph=$("graph"), gctx=graph.getContext("2d");
   var d3=$("d3"), dctx=d3.getContext("2d");
+
+  /* ±ボタン用：タップで1回、長押しで連続実行（連打不要に）。
+     ダブルタップズーム自体はCSSの touch-action:manipulation で無効化済み。
+     キーボード操作（Enter/Space）はclick経由で1回だけ実行する。 */
+  function bindHoldRepeat(el,fn){
+    var timer=null, activeId=null, suppressClick=false, clearTimer=null;
+    function stop(){
+      if(timer!=null){ clearTimeout(timer); timer=null; }
+      activeId=null;
+      if(clearTimer!=null) clearTimeout(clearTimer);
+      clearTimer=setTimeout(function(){ suppressClick=false; },400);
+    }
+    el.addEventListener("pointerdown",function(e){
+      if(el.disabled||activeId!=null) return;
+      if(e.pointerType==="mouse"&&e.button!==0) return;
+      activeId=e.pointerId;
+      if(clearTimer!=null){ clearTimeout(clearTimer); clearTimer=null; }
+      suppressClick=true;
+      fn();
+      var count=0;
+      var tick=function(){
+        if(activeId==null||el.disabled){ stop(); return; }
+        count++;
+        fn();
+        timer=setTimeout(tick,count>25?30:60);
+      };
+      timer=setTimeout(tick,450);
+    });
+    el.addEventListener("pointerup",function(e){ if(e.pointerId===activeId) stop(); });
+    el.addEventListener("pointercancel",function(e){ if(e.pointerId===activeId) stop(); });
+    el.addEventListener("pointerleave",function(e){ if(e.pointerId===activeId) stop(); });
+    el.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+    el.addEventListener("click",function(){
+      if(suppressClick){ suppressClick=false; return; }
+      if(!el.disabled) fn();
+    });
+  }
 
   /* ---------- landmark indices (MediaPipe Pose 33点) ---------- */
   var LM={nose:0,lSh:11,rSh:12,lEl:13,rEl:14,lWr:15,rWr:16,lHip:23,rHip:24,
@@ -2607,10 +2649,10 @@
   curSyncSliderEl.addEventListener("focus",function(){
     if(hasVideo) seekPreviewTo(currentSyncT==null?video.currentTime:currentSyncT,"sync");
   });
-  curSyncDownEl.addEventListener("click",function(){
+  bindHoldRepeat(curSyncDownEl,function(){
     applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)-0.01,true);
   });
-  curSyncUpEl.addEventListener("click",function(){
+  bindHoldRepeat(curSyncUpEl,function(){
     applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)+0.01,true);
   });
   curSyncNowEl.addEventListener("click",function(){
@@ -2935,11 +2977,11 @@
         showDsPreview(st==null?parseFloat(slider.value):st,"sync",
           st==null?"同期ポイント未設定・姿勢":null);
       });
-      stepDown.addEventListener("click",function(){
+      bindHoldRepeat(stepDown,function(){
         var cur=syncOf(d);
         applySync((cur==null?(lowT!=null?lowT:0):cur)-0.01,true);
       });
-      stepUp.addEventListener("click",function(){
+      bindHoldRepeat(stepUp,function(){
         var cur=syncOf(d);
         applySync((cur==null?(lowT!=null?lowT:0):cur)+0.01,true);
       });
