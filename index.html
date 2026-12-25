@@ -385,11 +385,183 @@
     .ds-top{flex-wrap:wrap}
     .cmp-row>div{padding:7px 7px;font-size:11.5px}
   }
+
+  /* ---------- タブUI（UI改善案） ---------- */
+  :root{--panel3:#1a2129; --tabbar-h:64px}
+  body{padding-bottom:calc(var(--tabbar-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px)}
+  .wrap{max-width:900px;padding:12px 14px 8px}
+  .panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .panel[hidden]{display:none}
+  .topbar{margin-bottom:0}
+  .compare-card{margin-top:0}
+  .caution-card{margin-top:0}
+
+  /* ステップガイド：1行に圧縮 */
+  .guide{border-radius:999px;padding:7px 8px 7px 14px;margin-bottom:12px}
+  .guide-steps{display:flex;align-items:center;gap:2px}
+  .guide-steps li{flex:none;background:none;border:none;border-radius:999px;padding:2px 4px;font-size:12.5px;white-space:nowrap}
+  .guide-steps .gnum{width:20px;height:20px;font-size:11px}
+  .guide-steps li.current{border:none}
+  .guide-foot{margin-top:5px;flex-wrap:nowrap;align-items:center}
+  .guide-msg{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.5}
+  .guide-jump{min-height:36px;height:36px;padding:0 14px;font-size:13px;white-space:nowrap}
+  @media(max-width:430px){
+    .guide{padding-left:10px}
+    .guide-steps li{font-size:11.5px;gap:4px;padding:2px 2px}
+    .guide-steps .gnum{width:18px;height:18px}
+  }
+
+  /* sticky 動画（スクロールで縮小） */
+  .stage-sentinel{height:1px;margin-bottom:-1px}
+  .stage-sticky{position:sticky;top:8px;z-index:30}
+  .stage{
+    width:min(100%,calc(48dvh * var(--ar,1.7778)));
+    max-height:none;border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 10px 28px rgba(0,0,0,.45);
+    transition:width .25s ease;
+  }
+  .stage-sticky.compact .stage{width:min(100%,calc(168px * var(--ar,1.7778)))}
+  .sticky-note{font-size:11.5px;color:var(--faint);text-align:center;margin:6px 0 0}
+  .stage-sticky.compact .sticky-note{display:none}
+  .stage-badge{
+    position:absolute;left:10px;top:10px;background:rgba(8,10,12,.78);border:1px solid var(--line2);
+    border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  .stage-badge:empty{display:none}
+  .stage-play{
+    position:absolute;right:10px;bottom:10px;width:48px;height:48px;border-radius:50%;
+    background:rgba(8,10,12,.82);border:1px solid var(--line2);display:none;place-items:center;color:var(--text);
+  }
+  .stage-play:active{border-color:var(--cyan);color:var(--cyan)}
+  .transport-card .seekrow{margin-top:0}
+  .transport-card .analyze-row .cbtn.primary{flex:none}
+  @media(max-width:560px){.transport-card .analyze-row .cbtn.primary{flex:1 1 100%}}
+
+  /* 同期・有効範囲：共有スライダー1本 */
+  .set-card{border-top:1px solid var(--line)}
+  .set-card.kind-sync{border-color:var(--cyan)}
+  .set-card.kind-start{border-color:var(--lime)}
+  .set-card.kind-end{border-color:var(--orange)}
+  .set-head h2{font-size:17px;margin:0}
+  .set-panel{border-top:none;margin-top:0;padding-top:0}
+  .set-preview-wrap{position:static}
+  .timeline{position:relative;height:34px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin:2px 0 4px;overflow:hidden}
+  .tl-range{position:absolute;top:0;bottom:0;background:rgba(166,230,53,.14);border-left:2px solid var(--lime);border-right:2px solid var(--orange)}
+  .tl-tick{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px}
+  .tl-tick.kind-sync{background:var(--cyan)}
+  .tl-tick.kind-start{background:var(--lime)}
+  .tl-tick.kind-end{background:var(--orange)}
+  .tl-play{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--white)}
+  .tl-scale{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;margin-bottom:10px}
+  .target-seg{display:flex;width:100%;margin-bottom:12px}
+  .target-seg button{flex:1;min-height:44px;font-size:13.5px;white-space:nowrap;padding:0 6px}
+  @media(max-width:430px){.target-seg button{font-size:12.5px}}
+  .target-seg button .tval{font-variant-numeric:tabular-nums;font-weight:800}
+  .target-seg button[aria-pressed="true"]{background:#2a3644;color:var(--white)}
+  .slider-row{display:flex;align-items:center;gap:10px}
+  .ds-step.big{width:52px;height:52px;border-radius:14px;font-size:22px}
+  .slider-mid{flex:1;min-width:0;text-align:center}
+  .shared-val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;display:inline-block}
+  .shared-val.kind-sync{color:var(--cyan)}
+  .shared-val.kind-start{color:var(--lime)}
+  .shared-val.kind-end{color:var(--orange)}
+  .shared-label{display:inline-block;font-size:12px;color:var(--sub);font-weight:600;margin-left:4px}
+  .slider-mid input[type=range]{width:100%;height:38px;margin:0;cursor:pointer}
+  .set-summary{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+  .preset-row{margin-top:10px}
+  .ds-sync-btns button.strong{border-color:var(--cyan);color:var(--cyan)}
+
+  /* 角度タイル：少し小さく、広い画面では5列 */
+  .tiles{grid-template-columns:repeat(3,1fr)}
+  @media(min-width:700px){.tiles{grid-template-columns:repeat(5,1fr)}}
+  .tile{min-height:74px;padding:9px 4px 7px}
+  .tile .val{font-size:clamp(22px,5.4vw,30px)}
+  @media(max-width:380px){.tiles{grid-template-columns:repeat(3,1fr)}.tiles .tile:last-child{grid-column:auto}}
+
+  /* 折りたたみ（details） */
+  details.acc{padding:0;overflow:hidden}
+  details.acc>summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;
+    padding:15px 16px;font-size:16px;font-weight:700;min-height:54px;touch-action:manipulation;
+  }
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary .hint{font-size:12px;color:var(--faint);font-weight:400}
+  details.acc>summary::after{content:"▾";margin-left:auto;color:var(--faint);font-size:15px;transition:transform .2s}
+  details.acc[open]>summary::after{transform:rotate(180deg)}
+  details.acc .acc-body{padding:0 16px 16px}
+  .acc-sub{font-size:13px;font-weight:700;color:var(--sub)}
+  .how-details{margin-bottom:6px}
+  .how-details>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--cyan);padding:6px 0;touch-action:manipulation}
+  .how-details .compare-how{margin:4px 0 8px}
+  .ds-edit{border-top:1px solid var(--line);padding-top:8px}
+  .ds-edit>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--cyan);padding:6px 0;touch-action:manipulation;list-style:none}
+  .ds-edit>summary::-webkit-details-marker{display:none}
+  .ds-edit>summary::after{content:" ▾";color:var(--faint)}
+  .ds-edit[open]>summary::after{content:" ▴"}
+  .ds-edit .ds-preview-wrap{margin-top:8px}
+  .ds-list{margin-top:8px}
+
+  /* 比較：結論を最上部に */
+  .conclusion-card{border-color:var(--cyan);background:#0b161c;margin-top:0}
+  .conclusion-card h2{margin-bottom:10px}
+  .cmp-table{margin-top:2px}
+  .cta-row{display:flex;gap:10px}
+  .cta-main{flex:1;min-height:48px;height:48px;font-size:14.5px;font-weight:700}
+  .data-row{display:flex;flex-wrap:wrap;gap:8px}
+  .data-note{color:var(--faint);font-size:12px;margin-top:10px;line-height:1.7}
+  .data-note .note{color:var(--faint)}
+
+  /* 下部固定タブバー */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(13,17,21,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .tabbar-inner{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:var(--tabbar-h)}
+  .tabbar .tab{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:12px;font-weight:700;color:var(--faint);min-height:var(--tabbar-h);position:relative;
+    background:none;border:none;
+  }
+  .tabbar .tab svg{display:block}
+  .tabbar .tab[aria-selected="true"]{color:var(--cyan)}
+  .tabbar .tab[aria-selected="true"]::before{
+    content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+    width:44px;height:3px;border-radius:0 0 4px 4px;background:var(--cyan);
+  }
+  .tab-badge{
+    position:absolute;top:8px;left:calc(50% + 8px);background:var(--orange);color:#2b1a02;
+    font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 7px;line-height:1.5;
+  }
+  @media(max-width:560px){
+    .drop{padding:10px 14px;min-height:56px}
+    .statusbox{padding:8px 14px;min-height:56px}
+    .stage-empty{padding:14px;gap:6px}
+    .stage-empty .big{font-size:15px}
+    .stage-empty ol{font-size:12.5px;line-height:1.7}
+    .sticky-note{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .stage,details.acc>summary::after{transition:none}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-
+  <section class="guide" aria-label="使い方の流れ">
+    <ol class="guide-steps" id="guideSteps">
+      <li><span class="gnum">1</span><span>動画を選ぶ</span></li>
+      <li><span class="gnum">2</span><span>全編を解析</span></li>
+      <li><span class="gnum">3</span><span>保存する</span></li>
+      <li><span class="gnum">4</span><span>比較する</span></li>
+    </ol>
+    <div class="guide-foot">
+      <p class="guide-msg" id="guideMsg" role="status">まずクライミング動画を選んでください。比較は、解析結果を2件以上保存すると使えます。</p>
+      <button class="cbtn guide-jump" id="gotoCompare" type="button">比較タブへ →</button>
+    </div>
+  </section>
+  <section class="panel" id="panel-analyze" role="tabpanel" aria-label="解析">
   <div class="topbar">
     <button class="drop" id="dropBtn" type="button">
       <span class="icon" aria-hidden="true">
@@ -407,23 +579,8 @@
     </div>
   </div>
   <input type="file" id="fileInput" accept="video/*,.mov,.mp4,.m4v,.webm" hidden>
-
-  <section class="guide" aria-label="使い方の流れ">
-    <ol class="guide-steps" id="guideSteps">
-      <li><span class="gnum">1</span><span>動画を選ぶ</span></li>
-      <li><span class="gnum">2</span><span>全編を解析</span></li>
-      <li><span class="gnum">3</span><span>名前を付けて保存</span></li>
-      <li><span class="gnum">4</span><span>2件以上を比較</span></li>
-    </ol>
-    <div class="guide-foot">
-      <p class="guide-msg" id="guideMsg" role="status">まずクライミング動画を選んでください。比較は、解析結果を2件以上保存すると使えます。</p>
-      <button class="cbtn guide-jump" id="gotoCompare" type="button">保存と比較へ ↓</button>
-    </div>
-  </section>
-
-  <div class="layout">
-    <div class="col-l">
-      <section class="card" aria-label="動画">
+    <div class="stage-sentinel" id="stageSentinel" aria-hidden="true"></div>
+    <div class="stage-sticky" id="stageSticky">
         <div class="stage" id="stage">
           <video id="video" playsinline preload="auto"></video>
           <canvas id="overlay"></canvas>
@@ -433,12 +590,18 @@
               <li>上のボタンからクライミング動画を選ぶ</li>
               <li>再生すると関節を検出して角度を表示</li>
               <li>「全編を解析」で角度の推移グラフを作成</li>
-              <li>「保存と比較」で結果を保存。2本目も保存すると比較・自動分析ができます</li>
+              <li>下の「保存する」で結果を保存。2本目も保存すると比較・自動分析ができます</li>
             </ol>
           </div>
           <div class="npose" id="npose">このフレームでは体を検出できませんでした</div>
+          <span class="stage-badge" id="stageBadge"></span>
+          <button class="stage-play" id="stagePlayBtn" type="button" aria-label="再生・一時停止">
+            <svg id="stagePlayIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+          </button>
         </div>
-
+      <p class="sticky-note">下へスクロールしても動画はここに貼り付いて、小さくなります</p>
+    </div>
+    <section class="card transport-card" aria-label="再生と解析">
         <div class="seekrow">
           <span class="time" id="timeNow">0:00.0</span>
           <input type="range" id="seek" min="0" max="0" step="0.01" value="0" disabled aria-label="再生位置">
@@ -459,22 +622,22 @@
         </div>
 
         <div class="analyze-row">
-          <button class="cbtn" id="analyzeBtn" type="button" disabled>全編を解析</button>
+          <button class="cbtn primary" id="analyzeBtn" type="button" disabled>全編を解析</button>
           <button class="cbtn" id="cancelBtn" type="button" style="display:none">解析を止める</button>
           <span class="note" id="analyzeNote">再生しながらでも記録されますが、全編解析するとグラフが一気に埋まります（最大約20fpsでサンプリング）。</span>
         </div>
         <div class="progress" id="progress"><i id="progressBar"></i></div>
         <div class="next-bar" id="nextBar" style="display:none">
           <span id="nextBarText"></span>
-          <button class="cbtn primary" id="nextBarBtn" type="button">保存と比較へ進む</button>
+          <button class="cbtn primary" id="nextBarBtn" type="button">保存へ進む</button>
         </div>
-
-        <div class="set-panel" aria-label="同期ポイントと有効範囲の設定">
-          <div class="set-head">
-            <h3>同期ポイント・有効範囲</h3>
-            <span class="hint">姿勢を見ながら設定できます。保存するとそのまま引き継がれます</span>
-          </div>
-          <div class="set-body">
+    </section>
+      <section class="card set-card" id="curSetCard" aria-label="同期ポイントと有効範囲の設定">
+        <div class="set-head">
+          <h2>同期ポイント・有効範囲</h2>
+          <span class="hint">姿勢を見ながら設定。保存するとそのまま引き継がれます</span>
+        </div>
+        <div class="set-body">
             <div class="set-preview-wrap">
               <div class="set-preview" id="curPreviewBox">
                 <canvas id="curPreview" aria-label="設定中の時刻の姿勢プレビュー"></canvas>
@@ -485,51 +648,46 @@
                 <span style="color:var(--cyan)">■同期ポイント</span>
                 <span style="color:var(--lime)">■開始</span>
                 <span style="color:var(--orange)">■終了</span>
-                は下のタイムラインにも出ます。保存後の再調整は「保存と比較」の骨格プレビューでできます。
+                は下のタイムラインにも出ます。保存後の再調整は「比較」タブの骨格プレビューでできます。
               </p>
             </div>
-            <div class="set-controls">
-              <div class="set-block" id="curSyncBlock">
-                <div class="ds-sync-head">
-                  <span class="slab"><span class="kind-dot" style="background:var(--cyan)"></span>同期ポイント</span>
-                  <span class="ds-sync-val unset" id="curSyncVal">未設定</span>
-                </div>
-                <div class="ds-sync-row">
-                  <button type="button" class="ds-step" id="curSyncDown" aria-label="同期ポイントを0.01秒前へ">−</button>
-                  <input type="range" class="kind-sync" id="curSyncSlider" min="0" max="1" step="0.01" value="0" aria-label="同期ポイント（秒）">
-                  <button type="button" class="ds-step" id="curSyncUp" aria-label="同期ポイントを0.01秒後へ">＋</button>
-                </div>
-                <div class="ds-sync-btns">
-                  <button type="button" id="curSyncNowBtn">現在の位置を同期ポイントに</button>
-                  <button type="button" id="curSyncLowBtn">重心最下点に合わせる</button>
-                  <button type="button" id="curSyncKneeBtn">膝最大屈曲に合わせる</button>
-                  <button type="button" class="ds-sync-clear" id="curSyncClearBtn">解除（同期なし）</button>
-                </div>
+          <div class="set-controls" id="curSetBlock">
+            <div class="timeline" id="curTimeline" aria-hidden="true">
+              <div class="tl-range" id="tlRange"></div>
+              <div class="tl-tick kind-start" id="tlStart"></div>
+              <div class="tl-tick kind-end" id="tlEnd"></div>
+              <div class="tl-tick kind-sync" id="tlSync"></div>
+              <div class="tl-play" id="tlPlay"></div>
+            </div>
+            <div class="tl-scale"><span>0.00</span><span id="tlRangeLabel">有効範囲 全体</span><span id="tlDurLabel">--</span></div>
+            <div class="seg target-seg" role="group" aria-label="調整する項目">
+              <button type="button" data-cur-target="sync" aria-pressed="true"><span class="kind-dot" style="background:var(--cyan)"></span>同期 <span class="tval" id="curValSync">未設定</span></button>
+              <button type="button" data-cur-target="start" aria-pressed="false"><span class="kind-dot" style="background:var(--lime)"></span>開始 <span class="tval" id="curValStart">0.00</span></button>
+              <button type="button" data-cur-target="end" aria-pressed="false"><span class="kind-dot" style="background:var(--orange)"></span>終了 <span class="tval" id="curValEnd">--</span></button>
+            </div>
+            <div class="slider-row">
+              <button type="button" class="ds-step big" id="curStepDown" aria-label="選択中の項目を0.01秒前へ（長押しで連続）">−</button>
+              <div class="slider-mid">
+                <div class="shared-val kind-sync" id="curSharedVal">0.00</div>
+                <div class="shared-label" id="curSharedLabel">秒（同期ポイント）</div>
+                <input type="range" class="kind-sync" id="curSharedSlider" min="0" max="1" step="0.01" value="0" aria-label="選択中の項目の時刻（秒）" disabled>
               </div>
-              <div class="set-block" id="curRangeBlock">
-                <div class="ds-sync-head">
-                  <span class="slab">分析の有効範囲</span>
-                  <span class="ds-sync-val unset" id="curRangeVal">全体</span>
-                </div>
-                <div class="ds-sync-row">
-                  <span class="ds-range-lab"><span class="kind-dot" style="background:var(--lime)"></span>開始</span>
-                  <input type="range" class="kind-start" id="curRangeStart" min="0" max="1" step="0.01" value="0" aria-label="有効範囲の開始時刻（秒）">
-                </div>
-                <div class="ds-sync-row">
-                  <span class="ds-range-lab"><span class="kind-dot" style="background:var(--orange)"></span>終了</span>
-                  <input type="range" class="kind-end" id="curRangeEnd" min="0" max="1" step="0.01" value="1" aria-label="有効範囲の終了時刻（秒）">
-                </div>
-                <div class="ds-sync-btns">
-                  <button type="button" id="curRangeStartNow">現在の位置を開始に</button>
-                  <button type="button" id="curRangeEndNow">現在の位置を終了に</button>
-                  <button type="button" class="ds-sync-clear" id="curRangeClear" disabled>解除（全体に戻す）</button>
-                </div>
-              </div>
+              <button type="button" class="ds-step big" id="curStepUp" aria-label="選択中の項目を0.01秒後へ（長押しで連続）">＋</button>
+            </div>
+            <div class="set-summary">
+              <span class="ds-sync-val unset" id="curSyncVal">同期ポイント：未設定</span>
+              <span class="ds-sync-val unset" id="curRangeVal">有効範囲：全体</span>
+            </div>
+            <div class="ds-sync-btns preset-row">
+              <button type="button" class="strong" id="curSetNowBtn">現在の位置を同期ポイントに</button>
+              <button type="button" id="curSyncLowBtn">重心最下点に合わせる</button>
+              <button type="button" id="curSyncKneeBtn">膝最大屈曲に合わせる</button>
+              <button type="button" class="ds-sync-clear" id="curSyncClearBtn">同期を解除</button>
+              <button type="button" class="ds-sync-clear" id="curRangeClear" disabled>範囲を解除（全体）</button>
             </div>
           </div>
         </div>
       </section>
-
       <section class="card" aria-label="角度の推移">
         <div class="graph-head">
           <h2>推移グラフ<span class="hint">グラフをタップでその時刻へ移動</span></h2>
@@ -545,15 +703,28 @@
           <div class="stat"><div class="lab">平均</div><div class="val" id="statAvg">--</div></div>
           <div class="stat"><div class="lab">現在</div><div class="val" id="statNow">--</div></div>
         </div>
-        <div class="graph-foot">
-          <button class="cbtn" id="csvBtn" type="button" disabled>CSVを書き出す</button>
-          <span class="note" id="sampleNote"></span>
+      </section>
+      <section class="card" aria-label="関節角度と重心">
+        <h2>関節角度・重心<span class="hint">タイルをタップでグラフに表示</span></h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="defnote">
+          角度は関節の内角です（<strong style="color:var(--text)">まっすぐ＝180°</strong>、曲がるほど小さくなります）。
+          体幹前傾は鉛直からの傾き（＋は画面右方向）。
+          重心xは画面幅、重心yは画面高さに対する推定重心の位置です（yは上端が0%）。
+          重心高さ・手先高さは、キャリブレーション設定後に地面からの推定値（cm）を表示します。
+          「見えにくい」と出た関節は、推定の信頼度が低めです。
+        </p>
+        <div class="legend">
+          <span><i style="background:var(--cyan)"></i>左側</span>
+          <span><i style="background:var(--lime)"></i>右側</span>
+          <span><i style="background:var(--orange)"></i>重心（推定）</span>
         </div>
       </section>
-
-      <section class="card" aria-label="変位とタイミング">
+      <details class="card acc" id="dispDetails">
+        <summary>変位・タイミング<span class="hint">開始位置からの移動量</span></summary>
+        <div class="acc-body">
         <div class="disp-head">
-          <h2>変位・タイミング<span class="hint">開始位置からの移動量</span></h2>
+          <span class="acc-sub">表示する部位</span>
           <select id="dispSelect" aria-label="変位を表示する部位"></select>
         </div>
         <div class="graphbox">
@@ -577,29 +748,11 @@
           重心の最下点は、記録全体（有効範囲を設定した場合はその範囲内）で最も沈んだ時点です。伸展開始は、その前後2秒で膝・足首の内角が最も小さくなった時点（屈曲が最大になり、伸ばし始める境目）として拾っています。範囲外はグラフで薄く表示され、数値の計算には入りません。保存すると、同期ポイントと有効範囲も一緒に保存されます。
           キャリブレーション設定時はcm、未設定時は画面に対する%（百分率ポイント）で表示します。
         </p>
-      </section>
-    </div>
-
-    <div class="col-r">
-      <section class="card" aria-label="関節角度と重心">
-        <h2>関節角度・重心<span class="hint">タイルをタップでグラフに表示</span></h2>
-        <div class="tiles" id="tiles"></div>
-        <p class="defnote">
-          角度は関節の内角です（<strong style="color:var(--text)">まっすぐ＝180°</strong>、曲がるほど小さくなります）。
-          体幹前傾は鉛直からの傾き（＋は画面右方向）。
-          重心xは画面幅、重心yは画面高さに対する推定重心の位置です（yは上端が0%）。
-          重心高さ・手先高さは、キャリブレーション設定後に地面からの推定値（cm）を表示します。
-          「見えにくい」と出た関節は、推定の信頼度が低めです。
-        </p>
-        <div class="legend">
-          <span><i style="background:var(--cyan)"></i>左側</span>
-          <span><i style="background:var(--lime)"></i>右側</span>
-          <span><i style="background:var(--orange)"></i>重心（推定）</span>
-        </div>
-      </section>
-
-      <section class="card" aria-label="重心位置">
-        <h2>重心位置<span class="hint">動画上のオレンジのマーカー</span></h2>
+              </div>
+      </details>
+      <details class="card acc" id="comDetails">
+        <summary>重心位置<span class="hint">動画上のオレンジのマーカー</span></summary>
+        <div class="acc-body">
         <div class="com-grid">
           <div class="com-stat"><div class="lab">重心 x（画面幅）</div><div class="val" id="comXVal">--</div></div>
           <div class="com-stat"><div class="lab">重心 y（上端から）</div><div class="val" id="comYVal">--</div></div>
@@ -621,8 +774,82 @@
           重心は体の分節質量比から推定しています。高さはキャリブレーションで求めた地面ラインを基準にした推定値で、手先は人差し指、足先はつま先の推定位置です。
         </p>
         <button class="cbtn goto-calib" id="gotoCalib" type="button">キャリブレーションを設定する（任意）</button>
+              </div>
+      </details>
+      <section class="card" id="saveCard" aria-label="保存">
+        <h2>保存する<span class="hint">直近3件まで・この端末内のみ</span></h2>
+    <div class="save-row">
+      <input type="text" id="saveName" maxlength="40" placeholder="保存名（例：1回目・成功した登り）" aria-label="保存名">
+      <button class="cbtn primary" id="saveBtn" type="button" disabled>現在の解析を保存</button>
+    </div>
+    <div class="outcome-row">
+      <span class="olab">この登りは</span>
+      <span class="seg" role="group" aria-label="保存する登りの成功・失敗タグ">
+        <button type="button" data-save-outcome="success">成功</button>
+        <button type="button" data-save-outcome="fail">失敗</button>
+        <button type="button" data-save-outcome="" class="on">未設定</button>
+      </span>
+      <span class="save-note" style="margin-top:0">成功と失敗を両方比較すると、成功を基準に違いと改善アドバイスを出します。タグは保存後にも変更できます。</span>
+    </div>
+    <div class="save-note">
+      「全編を解析」などで記録した時系列データを名前を付けて保存できます。保存できるのは直近3件までで、4件目を保存すると最も古いものから自動で消えます。
+      保存データはこの端末のブラウザ内にだけ保持され、送信されません。ブラウザの履歴・サイトデータを消すと保存データも消えます。
+    </div>
+    <div class="save-msg" id="saveMsg" role="status"></div>
+    <div class="next-video-row">
+      <button class="cbtn" id="nextVideoBtn" type="button" style="display:none">2本目の動画を選ぶ</button>
+    </div>
+        <div class="cta-row">
+          <button class="cbtn primary cta-main" id="toCompareBtn" type="button">比較タブへ →</button>
+        </div>
       </section>
+  </section>
 
+  <section class="panel" id="panel-compare" role="tabpanel" aria-label="比較" hidden>
+    <section class="card analysis conclusion-card" id="analysisBox" aria-label="自動分析">
+      <h2>自動分析・改善アドバイス<span class="hint">ルールベース・結論が先</span></h2>
+      <div id="analysisBody">
+        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。「成功」と「失敗」のタグを付けると、成功を基準に改善アドバイスまで出します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
+      </div>
+    </section>
+      <section class="card" aria-label="保存データ">
+        <h2>保存データ<span class="hint">直近3件まで・この端末内のみ</span></h2>
+        <details class="how-details">
+          <summary>比較のやり方</summary>
+    <p class="compare-how">比較のやり方：動画を解析 → 解析タブ下部で名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、このタブに重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの「同期ポイント・有効範囲を調整」を開いて、骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。各データに「成功」「失敗」タグを付けると、自動分析が成功を基準に、失敗との違いと次に試すことを出します。</p>
+        </details>
+    <div class="ds-list" id="dsList"></div>
+      </section>
+      <section class="card" aria-label="重ねグラフ">
+        <h2>重ねグラフ<span class="hint">同期ポイントを0秒にそろえて比較できます</span></h2>
+    <div class="compare-controls">
+      <span class="clab">項目</span>
+      <select id="cmpSelect" aria-label="比較グラフに表示する項目"></select>
+      <span class="seg" role="group" aria-label="比較グラフの時間軸">
+        <button type="button" data-cmpaxis="time" class="on">実時間</button>
+        <button type="button" data-cmpaxis="ratio">割合（%）</button>
+        <button type="button" data-cmpaxis="sync">同期ポイント</button>
+      </span>
+    </div>
+    <div class="graphbox">
+      <canvas id="cmpGraph"></canvas>
+      <div class="graph-empty" id="cmpEmpty">保存データから2件以上を「比較中」にすると、ここに重ねて表示されます。</div>
+    </div>
+    <div class="disp-legend" id="cmpLegend"></div>
+      </section>
+      <details class="card acc" id="cmpTableDetails">
+        <summary>比較表<span class="hint">数値の一覧</span></summary>
+        <div class="acc-body">
+    <div class="cmp-table" id="cmpTable" aria-label="比較表"></div>
+        </div>
+      </details>
+    <div class="cta-row">
+      <button class="cbtn cta-main" id="compareNewVideoBtn" type="button">別の動画を選ぶ</button>
+      <button class="cbtn primary cta-main" id="backAnalyzeBtn" type="button">解析に戻る</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-settings" role="tabpanel" aria-label="設定" hidden>
       <section class="card" id="calibCard" aria-label="キャリブレーション">
         <h2>キャリブレーション<span class="hint">任意・高さをcmで推定</span></h2>
         <p class="calib-desc">
@@ -655,7 +882,6 @@
           写真はこの端末内だけで処理され、送信されません。設定はこの画面を開いている間だけ有効です。
         </p>
       </section>
-
       <section class="card" aria-label="3D骨格">
         <div class="d3-head">
           <h2>3D骨格<span class="hint">ドラッグで回転</span></h2>
@@ -670,69 +896,44 @@
           <div class="d3-empty" id="d3Empty">動画を解析すると、推定した3D骨格がここに表示されます。</div>
         </div>
       </section>
-    </div>
-  </div>
-
-  <section class="card compare-card" id="compareCard" aria-label="保存と比較">
-    <h2>保存と比較<span class="hint">直近3件まで・この端末内のみ</span></h2>
-    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。各データに「成功」「失敗」タグを付けると、自動分析が成功を基準に、失敗との違いと次に試すことを出します。</p>
-    <div class="save-row">
-      <input type="text" id="saveName" maxlength="40" placeholder="保存名（例：1回目・成功した登り）" aria-label="保存名">
-      <button class="cbtn primary" id="saveBtn" type="button" disabled>現在の解析を保存</button>
-    </div>
-    <div class="outcome-row">
-      <span class="olab">この登りは</span>
-      <span class="seg" role="group" aria-label="保存する登りの成功・失敗タグ">
-        <button type="button" data-save-outcome="success">成功</button>
-        <button type="button" data-save-outcome="fail">失敗</button>
-        <button type="button" data-save-outcome="" class="on">未設定</button>
-      </span>
-      <span class="save-note" style="margin-top:0">成功と失敗を両方比較すると、成功を基準に違いと改善アドバイスを出します。タグは保存後にも変更できます。</span>
-    </div>
-    <div class="save-note">
-      「全編を解析」などで記録した時系列データを名前を付けて保存できます。保存できるのは直近3件までで、4件目を保存すると最も古いものから自動で消えます。
-      保存データはこの端末のブラウザ内にだけ保持され、送信されません。ブラウザの履歴・サイトデータを消すと保存データも消えます。
-    </div>
-    <div class="save-msg" id="saveMsg" role="status"></div>
-    <div class="next-video-row">
-      <button class="cbtn" id="nextVideoBtn" type="button" style="display:none">2本目の動画を選ぶ</button>
-    </div>
-
-    <div class="ds-list" id="dsList"></div>
-
-    <div class="compare-controls">
-      <span class="clab">重ね表示</span>
-      <select id="cmpSelect" aria-label="比較グラフに表示する項目"></select>
-      <span class="seg" role="group" aria-label="比較グラフの時間軸">
-        <button type="button" data-cmpaxis="time" class="on">実時間</button>
-        <button type="button" data-cmpaxis="ratio">割合（%）</button>
-        <button type="button" data-cmpaxis="sync">同期ポイント</button>
-      </span>
-    </div>
-    <div class="graphbox">
-      <canvas id="cmpGraph"></canvas>
-      <div class="graph-empty" id="cmpEmpty">保存データから2件以上を「比較中」にすると、ここに重ねて表示されます。</div>
-    </div>
-    <div class="disp-legend" id="cmpLegend"></div>
-
-    <div class="cmp-table" id="cmpTable" aria-label="比較表"></div>
-
-    <div class="analysis" id="analysisBox">
-      <h3>自動分析・改善アドバイス（ルールベース）</h3>
-      <div id="analysisBody">
-        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。「成功」と「失敗」のタグを付けると、成功を基準に改善アドバイスまで出します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="card caution caution-card" aria-label="注意">
-    <p><strong>読み取りの注意</strong></p>
+      <section class="card" aria-label="データとモデル">
+        <h2>データとモデル</h2>
+        <p class="calib-desc">現在の解析の時系列データをCSVで書き出せます。姿勢推定モデルは端末内で動いていて、動画や数値が送信されることはありません。</p>
+        <div class="data-row">
+          <button class="cbtn primary" id="csvBtn" type="button" disabled>CSVを書き出す</button>
+          <button class="cbtn" id="settingsReloadBtn" type="button">モデルを再読み込み</button>
+        </div>
+        <div class="data-note"><span class="note" id="sampleNote"></span></div>
+      </section>
+      <details class="card acc caution" id="cautionDetails">
+        <summary>読み取りの注意</summary>
+        <div class="acc-body">
     <p>壁に張り付いた姿勢では手足が体や壁に隠れて、関節位置の推定が外れることがあります。骨格の重なりが実際の手足と合っているか、まず目で確認してください。</p>
     <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、沈み込み・伸び上がりの相対的な変化を見るための目安として使ってください。</p>
     <p>全身が映り、できるだけ真横（または真正面）から撮った動画ほど安定します。複数人が映ると、検出対象が入れ替わることがあります。</p>
     <p>cm表示は、キャリブレーション写真と動画の撮影条件（カメラ位置・距離・ズーム・向き）が同じ場合の推定です。条件が違うほど誤差が大きくなります。</p>
+          </div>
+      </details>
   </section>
 </div>
+
+<nav class="tabbar" aria-label="メイン">
+  <div class="tabbar-inner" role="tablist">
+    <button class="tab" type="button" role="tab" data-tab="analyze" aria-selected="true">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>
+      解析
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="compare" aria-selected="false">
+      <span class="tab-badge" id="cmpBadge" hidden></span>
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v18M8 7l-3 3 3 3M16 21V3m0 14 3-3-3-3"/></svg>
+      比較
+    </button>
+    <button class="tab" type="button" role="tab" data-tab="settings" aria-selected="false">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+      設定
+    </button>
+  </div>
+</nav>
 
 <script>
 (function(){
@@ -745,6 +946,79 @@
   var analyzeBtn=$("analyzeBtn"), cancelBtn=$("cancelBtn"), progress=$("progress"), progressBar=$("progressBar");
   var graph=$("graph"), gctx=graph.getContext("2d");
   var d3=$("d3"), dctx=d3.getContext("2d");
+
+  /* ---------- タブ切替（解析／比較／設定） ----------
+     パネルは表示・非表示だけを切り替えるので、動画再生や解析状態は消えない。
+     非表示中はcanvasの幅が0になるため、表示したタイミングで再描画する。 */
+  var currentTab="analyze";
+  function setPlayIcons(html){
+    playIcon.innerHTML=html;
+    var si=$("stagePlayIcon"); if(si) si.innerHTML=html;
+  }
+  var stageBadgeCache=null;
+  function updateStageBadge(){
+    var b=$("stageBadge"), sp=$("stagePlayBtn");
+    if(sp) sp.style.display=hasVideo?"grid":"none";
+    if(!b) return;
+    if(!hasVideo){ b.style.display="none"; stageBadgeCache=""; return; }
+    b.style.display="";
+    var sync=(typeof currentSyncT==="number"&&isFinite(currentSyncT))?
+      "　同期 "+currentSyncT.toFixed(2):"";
+    var txt=video.currentTime.toFixed(2)+" / "+
+      (isFinite(video.duration)?video.duration.toFixed(2):"--")+"秒"+sync;
+    if(txt!==stageBadgeCache){ stageBadgeCache=txt; b.textContent=txt; }
+  }
+  function switchTab(name){
+    currentTab=name;
+    ["analyze","compare","settings"].forEach(function(n){
+      $("panel-"+n).hidden=(n!==name);
+    });
+    document.querySelectorAll(".tabbar .tab").forEach(function(t){
+      t.setAttribute("aria-selected",t.dataset.tab===name?"true":"false");
+    });
+    window.scrollTo(0,0);
+    requestAnimationFrame(function(){
+      if(name==="analyze"){
+        drawOverlay(); drawGraph();
+        if(typeof drawCurPreview==="function") drawCurPreview();
+        var dd=$("dispDetails");
+        if(dd&&dd.open&&typeof drawDisp==="function") drawDisp();
+      }else if(name==="compare"){
+        if(Array.isArray(dsPreviewRedraws)) dsPreviewRedraws.forEach(function(f){ f(); });
+        if(typeof drawCompare==="function") drawCompare();
+      }else{
+        draw3D();
+        if(typeof drawCalibPreview==="function") drawCalibPreview();
+      }
+    });
+  }
+  document.querySelectorAll(".tabbar .tab").forEach(function(t){
+    t.addEventListener("click",function(){ switchTab(t.dataset.tab); });
+  });
+  $("toCompareBtn").addEventListener("click",function(){ switchTab("compare"); });
+  $("backAnalyzeBtn").addEventListener("click",function(){ switchTab("analyze"); });
+  $("compareNewVideoBtn").addEventListener("click",function(){
+    switchTab("analyze"); fileInput.click();
+  });
+  $("settingsReloadBtn").addEventListener("click",function(){ retryBtn.click(); });
+  $("stagePlayBtn").addEventListener("click",function(){
+    if(!playBtn.disabled) playBtn.click();
+  });
+  /* 動画が貼り付いたら小さくする（姿勢は常に見えるまま） */
+  if(window.IntersectionObserver){
+    var stageObserver=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        $("stageSticky").classList.toggle("compact",
+          !e.isIntersecting&&e.boundingClientRect.top<0);
+      });
+    },{threshold:0});
+    stageObserver.observe($("stageSentinel"));
+  }
+  stage.addEventListener("transitionend",function(){ drawOverlay(); });
+  /* 折りたたみを開いたときにグラフを描き直す（閉じている間は幅0のため） */
+  $("dispDetails").addEventListener("toggle",function(){
+    if(this.open&&typeof drawDisp==="function") drawDisp();
+  });
 
   /* ±ボタン用：タップで1回、長押しで連続実行（連打不要に）。
      ダブルタップズーム自体はCSSの touch-action:manipulation で無効化済み。
@@ -1701,10 +1975,13 @@
     updateCalibUI(); refreshDerived();
   });
   $("gotoCalib").addEventListener("click",function(){
+    switchTab("settings");
     var reduced=window.matchMedia&&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("calibCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
-    setTimeout(function(){ calibPhotoBtn.focus({preventScroll:true}); },reduced?0:450);
+    setTimeout(function(){
+      $("calibCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+      calibPhotoBtn.focus({preventScroll:true});
+    },60);
   });
   updateCalibUI();
 
@@ -1759,10 +2036,8 @@
   video.addEventListener("loadedmetadata",function(){
     if(video.videoWidth&&video.videoHeight){
       stage.style.aspectRatio=video.videoWidth+" / "+video.videoHeight;
-      /* 縦動画が画面を占有しすぎないよう幅を絞る */
-      var maxH=window.innerHeight*0.72;
-      var wByH=maxH*video.videoWidth/video.videoHeight;
-      stage.style.maxWidth=wByH<stage.parentElement.clientWidth?wByH+"px":"";
+      /* 高さ上限・縮小時もアスペクト比を保てるようCSS変数で渡す */
+      stage.style.setProperty("--ar",String(video.videoWidth/video.videoHeight));
       var aspect=video.videoWidth/video.videoHeight;
       var comMap=$("comMap");
       comMap.style.aspectRatio=video.videoWidth+" / "+video.videoHeight;
@@ -1790,16 +2065,16 @@
     if(typeof drawCurPreview==="function") drawCurPreview();
   });
   video.addEventListener("play",function(){
-    playIcon.innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+    setPlayIcons('<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>');
     if(typeof setCurPreviewNow==="function") setCurPreviewNow();
   });
   video.addEventListener("pause",function(){
-    playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
+    setPlayIcons('<path d="M7 4.5v15l13-7.5z"/>');
     forceFrame=true;
     if(typeof drawCurPreview==="function") drawCurPreview();
   });
   video.addEventListener("ended",function(){
-    playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
+    setPlayIcons('<path d="M7 4.5v15l13-7.5z"/>');
   });
 
   /* fps推定（コマ送り用） */
@@ -1913,7 +2188,7 @@
     setStatus("ok","全編解析が終わりました",
       arr.length+"フレーム記録・検出率 "+(arr.length?Math.round(ok/arr.length*100):0)+"%。" +
       (ok<arr.length*0.5?"検出率が低めです。全身が映る動画か確認してください。":
-        "グラフのタップで各時刻へ移動できます。比較する場合は「保存と比較」でこの結果を保存してください。"));
+        "グラフのタップで各時刻へ移動できます。比較する場合は下の「保存する」でこの結果を保存してください。"));
     await seekTo(0);
     forceFrame=true;
     drawGraph(); updateStats();
@@ -2287,8 +2562,14 @@
   function scrollToCompare(focusSave){
     var reduced=window.matchMedia&&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("compareCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
-    if(focusSave) setTimeout(function(){ saveNameEl.focus({preventScroll:true}); },reduced?0:450);
+    if(focusSave){
+      /* 保存フォームは解析タブ下部にある */
+      switchTab("analyze");
+      setTimeout(function(){
+        $("saveCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+        saveNameEl.focus({preventScroll:true});
+      },60);
+    }else switchTab("compare");
   }
   $("gotoCompare").addEventListener("click",function(){
     scrollToCompare(detectedCount()>=10&&!currentSaved);
@@ -2303,24 +2584,24 @@
     var states,msg;
     if(sel>=2){
       states=["done","done","done","done"];
-      msg="保存 "+saved+"/3件・比較中 "+sel+"件。比較グラフ・比較表・自動分析を「保存と比較」に表示しています（成功・失敗タグを付けると改善アドバイスも出ます）。";
+      msg="保存 "+saved+"/3件・比較中 "+sel+"件。比較グラフ・比較表・自動分析を「比較」タブに表示しています（成功・失敗タグを付けると改善アドバイスも出ます）。";
     }else if(saved>=2){
       states=["done","done","done","current"];
       msg="保存 "+saved+"/3件。あとは保存データから2件以上を「比較中」にすると、比較と自動分析が出ます。";
     }else if(saveable){
       states=["done","done","current","todo"];
       msg=saved===1?
-        "保存 1/3件。この解析を保存すると2件そろって比較できます。「保存と比較」で名前を付けて保存してください。":
-        "解析の記録がたまりました。比較するには、まずこの結果を「保存と比較」で保存してください（直近3件まで）。";
+        "保存 1/3件。この解析を保存すると2件そろって比較できます。下の「保存する」で名前を付けて保存してください。":
+        "解析の記録がたまりました。比較するには、まずこの結果を下の「保存する」で保存してください（直近3件まで）。";
     }else if(hasVideo&&!currentSaved){
       states=["done","current","todo","todo"];
       msg=saved===1?
         "保存 1/3件。あと1件で比較できます。この動画を「全編を解析」して保存してください。":
-        "動画を再生するか「全編を解析」を押してください。記録がたまったら「保存と比較」で保存できます。";
+        "動画を再生するか「全編を解析」を押してください。記録がたまったら下の「保存する」で保存できます。";
     }else{
       states=["current","todo","todo","todo"];
       msg=saved===1?
-        "保存 1/3件。あと1件で比較できます。「保存と比較」の「2本目の動画を選ぶ」から次の動画を解析・保存してください。":
+        "保存 1/3件。あと1件で比較できます。下の「2本目の動画を選ぶ」から次の動画を解析・保存してください。":
         "まずクライミング動画を選んでください。比較は、解析結果を2件以上保存すると使えます。";
     }
     var nextText="";
@@ -2341,6 +2622,13 @@
       else li.removeAttribute("aria-current");
     });
     guideMsg.textContent=msg;
+    guideMsg.title=msg;
+    $("gotoCompare").textContent=saveable?"保存へ ↓":"比較タブへ →";
+    var cmpBadge=$("cmpBadge");
+    if(cmpBadge){
+      cmpBadge.hidden=saved===0;
+      cmpBadge.textContent=saved+"件";
+    }
     nextBar.style.display=nextText?"":"none";
     if(nextText) nextBarText.textContent=nextText;
     nextVideoBtn.style.display=saved>=1?"":"none";
@@ -2452,9 +2740,9 @@
     currentSaved=true;
     var selCount=datasets.filter(function(d){return selectedIds[d.id];}).length;
     var nextHint=selCount>=2?
-      "下に比較グラフ・比較表・自動分析を表示しています。":
+      "「比較」タブに比較グラフ・比較表・自動分析を表示しています。":
       datasets.length>=2?
-      "保存データから2件以上を「比較中」にすると、下に比較グラフ・比較表・自動分析が出ます。":
+      "保存データから2件以上を「比較中」にすると、「比較」タブに比較グラフ・比較表・自動分析が出ます。":
       "あと1件保存すると比較できます。「2本目の動画を選ぶ」から次の動画を解析・保存してください。";
     showSaveMsg((evicted.length?
       "「"+entry.name+"」を保存しました。直近3件までのため、最も古い「"+evicted[0].name+"」は削除されました。":
@@ -2545,17 +2833,21 @@
   var lastPreviewDraw=0;
   var KIND_LABEL={now:"現在位置",sync:"同期ポイント",start:"有効範囲・開始",end:"有効範囲・終了"};
   var KIND_COLOR={sync:"#2fd4f0",start:"#a6e635",end:"#ffb020",now:"#f5f8fa"};
-  var curRangeStartEl=$("curRangeStart"), curRangeEndEl=$("curRangeEnd");
   var curRangeValEl=$("curRangeVal"), curRangeClearEl=$("curRangeClear");
-  var curRangeStartNowEl=$("curRangeStartNow"), curRangeEndNowEl=$("curRangeEndNow");
-  var curSyncSliderEl=$("curSyncSlider"), curSyncValEl=$("curSyncVal");
-  var curSyncDownEl=$("curSyncDown"), curSyncUpEl=$("curSyncUp");
-  var curSyncNowEl=$("curSyncNowBtn"), curSyncLowEl=$("curSyncLowBtn");
-  var curSyncKneeEl=$("curSyncKneeBtn"), curSyncClearEl=$("curSyncClearBtn");
+  var curSyncValEl=$("curSyncVal");
+  var curSyncLowEl=$("curSyncLowBtn"), curSyncKneeEl=$("curSyncKneeBtn");
+  var curSyncClearEl=$("curSyncClearBtn");
   var curPreviewBoxEl=$("curPreviewBox"), curPreviewEl=$("curPreview");
   var curPreviewCtx=curPreviewEl.getContext("2d");
   var curPreviewBadgeEl=$("curPreviewBadge");
-  var curSyncBlockEl=$("curSyncBlock"), curRangeBlockEl=$("curRangeBlock");
+  /* 共有スライダー1本＋対象切替（同期／開始／終了） */
+  var curTarget="sync";
+  var curSharedSliderEl=$("curSharedSlider"), curStepDownEl=$("curStepDown");
+  var curStepUpEl=$("curStepUp"), curSetNowEl=$("curSetNowBtn");
+  var curSharedValEl=$("curSharedVal"), curSharedLabelEl=$("curSharedLabel");
+  var tlRangeEl=$("tlRange"), tlSyncEl=$("tlSync"), tlStartEl=$("tlStart");
+  var tlEndEl=$("tlEnd"), tlPlayEl=$("tlPlay");
+  var tlRangeLabelEl=$("tlRangeLabel"), tlDurLabelEl=$("tlDurLabel");
 
   function videoDur(){
     return (isFinite(video.duration)&&video.duration>0)?video.duration:0;
@@ -2565,9 +2857,8 @@
     curPreviewBadgeEl.textContent=hasVideo?
       KIND_LABEL[curPreviewKind]+" "+curPreviewT.toFixed(2)+"秒":
       "動画を選ぶと、ここにその時刻の姿勢が出ます";
-    curSyncBlockEl.classList.toggle("adjusting",curPreviewKind==="sync");
-    curRangeBlockEl.classList.toggle("adjusting-start",curPreviewKind==="start");
-    curRangeBlockEl.classList.toggle("adjusting-end",curPreviewKind==="end");
+    var card=$("curSetCard");
+    if(card) card.className="card set-card"+(curPreviewKind==="now"?"":" kind-"+curPreviewKind);
   }
   function setCurPreviewNow(){
     curPreviewKind="now";
@@ -2663,20 +2954,72 @@
       currentSyncT,currentRange,hasVideo?video.currentTime:null);
   }
 
-  function refreshCurSyncUI(){
+  function curTargetValue(){
     var dur=videoDur();
-    curSyncSliderEl.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
-    if(document.activeElement!==curSyncSliderEl)
-      curSyncSliderEl.value=String(currentSyncT==null?(hasVideo?video.currentTime:0):currentSyncT);
+    if(curTarget==="sync") return currentSyncT==null?(hasVideo?video.currentTime:0):currentSyncT;
+    if(curTarget==="start") return currentRange?currentRange.start:0;
+    return currentRange?currentRange.end:dur;
+  }
+  function updateTimelinePlay(){
+    if(!tlPlayEl) return;
+    var dur=videoDur();
+    tlPlayEl.style.display=hasVideo?"":"none";
+    tlPlayEl.style.left=(dur>0?Math.max(0,Math.min(100,video.currentTime/dur*100)):0)+"%";
+  }
+  function refreshSharedUI(){
+    if(!curSharedSliderEl) return;
+    var dur=videoDur(), off=!hasVideo||!(dur>0);
+    curSharedSliderEl.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
+    curSharedSliderEl.disabled=off;
+    curStepDownEl.disabled=off; curStepUpEl.disabled=off; curSetNowEl.disabled=off;
+    curSharedSliderEl.className="kind-"+curTarget;
+    if(document.activeElement!==curSharedSliderEl)
+      curSharedSliderEl.value=String(curTargetValue());
+    curSharedValEl.textContent=curTargetValue().toFixed(2);
+    curSharedValEl.className="shared-val kind-"+curTarget;
+    curSharedLabelEl.textContent="秒（"+KIND_LABEL[curTarget]+"）";
+    curSetNowEl.textContent="現在の位置を"+
+      (curTarget==="sync"?"同期ポイント":curTarget==="start"?"開始":"終了")+"に";
+    document.querySelectorAll("[data-cur-target]").forEach(function(b){
+      b.setAttribute("aria-pressed",b.dataset.curTarget===curTarget?"true":"false");
+    });
+    $("curValSync").textContent=currentSyncT==null?"未設定":currentSyncT.toFixed(2);
+    $("curValStart").textContent=currentRange?currentRange.start.toFixed(2):"0.00";
+    $("curValEnd").textContent=currentRange?currentRange.end.toFixed(2):(dur?dur.toFixed(2):"--");
+    function pct(t){ return dur>0?Math.max(0,Math.min(100,t/dur*100)):0; }
+    tlRangeEl.style.display=currentRange?"":"none";
+    if(currentRange){
+      tlRangeEl.style.left=pct(currentRange.start)+"%";
+      tlRangeEl.style.width=Math.max(0,pct(currentRange.end)-pct(currentRange.start))+"%";
+    }
+    tlSyncEl.style.display=currentSyncT==null?"none":"";
+    if(currentSyncT!=null) tlSyncEl.style.left=pct(currentSyncT)+"%";
+    tlStartEl.style.left=pct(currentRange?currentRange.start:0)+"%";
+    tlStartEl.style.opacity=currentRange?"1":".35";
+    tlEndEl.style.left=pct(currentRange?currentRange.end:dur)+"%";
+    tlEndEl.style.opacity=currentRange?"1":".35";
+    tlRangeLabelEl.textContent=currentRange?
+      "有効範囲 "+fmtRange(currentRange):"有効範囲 全体";
+    tlDurLabelEl.textContent=dur?dur.toFixed(2):"--";
+    updateTimelinePlay();
+    updateStageBadge();
+  }
+  function applySharedValue(v){
+    if(curTarget==="sync") applyCurrentSync(v,true);
+    else if(curTarget==="start")
+      applyCurrentRange(v,currentRange?currentRange.end:videoDur(),"start");
+    else
+      applyCurrentRange(currentRange?currentRange.start:0,v,"end");
+  }
+  function refreshCurSyncUI(){
+    var off=!hasVideo||!(videoDur()>0);
     curSyncValEl.textContent=currentSyncT==null?
-      "未設定（スライダーか「現在の位置」で設定）":
-      currentSyncT.toFixed(2)+"秒（動画内・保存に引き継がれます）";
+      "同期ポイント：未設定":
+      "同期ポイント："+currentSyncT.toFixed(2)+"秒（保存に引き継がれます）";
     curSyncValEl.classList.toggle("unset",currentSyncT==null);
-    var off=!hasVideo||!(dur>0);
-    curSyncSliderEl.disabled=off;
-    curSyncDownEl.disabled=off; curSyncUpEl.disabled=off;
-    curSyncNowEl.disabled=off; curSyncLowEl.disabled=off; curSyncKneeEl.disabled=off;
+    curSyncLowEl.disabled=off; curSyncKneeEl.disabled=off;
     curSyncClearEl.disabled=currentSyncT==null;
+    refreshSharedUI();
   }
   function applyCurrentSync(v,seek){
     if(v==null){
@@ -2716,43 +3059,42 @@
     }
     applyCurrentSync(t,true);
   }
-  curSyncSliderEl.addEventListener("input",function(){
-    applyCurrentSync(parseFloat(curSyncSliderEl.value),true);
+  /* 対象切替：切り替えた項目の時刻の姿勢をプレビューに出す */
+  document.querySelectorAll("[data-cur-target]").forEach(function(b){
+    b.addEventListener("click",function(){
+      curTarget=b.dataset.curTarget;
+      refreshSharedUI();
+      if(hasVideo) seekPreviewTo(curTargetValue(),curTarget);
+    });
   });
-  curSyncSliderEl.addEventListener("focus",function(){
-    if(hasVideo) seekPreviewTo(currentSyncT==null?video.currentTime:currentSyncT,"sync");
+  curSharedSliderEl.addEventListener("input",function(){
+    applySharedValue(parseFloat(curSharedSliderEl.value));
   });
-  bindHoldRepeat(curSyncDownEl,function(){
-    applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)-0.01,true);
+  /* ドラッグ終了時に、丸め・クランプ後の値へスライダーを合わせる */
+  curSharedSliderEl.addEventListener("change",refreshSharedUI);
+  bindHoldRepeat(curStepDownEl,function(){ applySharedValue(curTargetValue()-0.01); });
+  bindHoldRepeat(curStepUpEl,function(){ applySharedValue(curTargetValue()+0.01); });
+  curSetNowEl.addEventListener("click",function(){
+    if(hasVideo) applySharedValue(video.currentTime);
   });
-  bindHoldRepeat(curSyncUpEl,function(){
-    applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)+0.01,true);
+  curSyncLowEl.addEventListener("click",function(){
+    curTarget="sync"; refreshSharedUI(); presetOrWarn("low");
   });
-  curSyncNowEl.addEventListener("click",function(){
-    if(hasVideo) applyCurrentSync(video.currentTime,true);
+  curSyncKneeEl.addEventListener("click",function(){
+    curTarget="sync"; refreshSharedUI(); presetOrWarn("knee");
   });
-  curSyncLowEl.addEventListener("click",function(){ presetOrWarn("low"); });
-  curSyncKneeEl.addEventListener("click",function(){ presetOrWarn("knee"); });
   curSyncClearEl.addEventListener("click",function(){ applyCurrentSync(null,false); });
+  curRangeClearEl.addEventListener("click",function(){
+    applyCurrentRange(null,null,"clear");
+  });
 
   function refreshCurRangeUI(){
-    var dur=videoDur();
-    var max=String(Math.max(0.01,Math.ceil(dur*100)/100));
-    curRangeStartEl.max=max; curRangeEndEl.max=max;
-    var dragging=document.activeElement===curRangeStartEl||
-      document.activeElement===curRangeEndEl;
-    if(!dragging){
-      curRangeStartEl.value=String(currentRange?currentRange.start:0);
-      curRangeEndEl.value=String(currentRange?currentRange.end:(dur||1));
-    }
     curRangeValEl.textContent=currentRange?
-      fmtRange(currentRange)+"（範囲外は薄く表示・計算対象外）":
-      "全体"+(dur?"（0.00〜"+dur.toFixed(2)+"秒）":"");
+      "有効範囲："+fmtRange(currentRange)+"（範囲外は薄く・計算対象外）":
+      "有効範囲：全体";
     curRangeValEl.classList.toggle("unset",!currentRange);
     curRangeClearEl.disabled=!currentRange;
-    var off=!hasVideo||!(dur>0);
-    curRangeStartEl.disabled=off; curRangeEndEl.disabled=off;
-    curRangeStartNowEl.disabled=off; curRangeEndNowEl.disabled=off;
+    refreshSharedUI();
   }
   function applyCurrentRange(start,end,kind){
     var dur=videoDur();
@@ -2768,36 +3110,8 @@
   }
   function resetCurrentRange(){
     currentRange=null;
-    if(curRangeStartEl) refreshCurRangeUI();
+    refreshCurRangeUI();
   }
-  curRangeStartEl.addEventListener("input",function(){
-    var end=currentRange?currentRange.end:videoDur();
-    applyCurrentRange(parseFloat(curRangeStartEl.value),end,"start");
-  });
-  curRangeEndEl.addEventListener("input",function(){
-    var start=currentRange?currentRange.start:0;
-    applyCurrentRange(start,parseFloat(curRangeEndEl.value),"end");
-  });
-  /* ドラッグ終了時に、丸め・クランプ後の値へスライダーを合わせる */
-  curRangeStartEl.addEventListener("change",refreshCurRangeUI);
-  curRangeEndEl.addEventListener("change",refreshCurRangeUI);
-  curRangeStartEl.addEventListener("focus",function(){
-    if(hasVideo) seekPreviewTo(currentRange?currentRange.start:0,"start");
-  });
-  curRangeEndEl.addEventListener("focus",function(){
-    if(hasVideo) seekPreviewTo(currentRange?currentRange.end:videoDur(),"end");
-  });
-  curRangeStartNowEl.addEventListener("click",function(){
-    if(!hasVideo) return;
-    applyCurrentRange(video.currentTime,currentRange?currentRange.end:videoDur(),"start");
-  });
-  curRangeEndNowEl.addEventListener("click",function(){
-    if(!hasVideo) return;
-    applyCurrentRange(currentRange?currentRange.start:0,video.currentTime,"end");
-  });
-  curRangeClearEl.addEventListener("click",function(){
-    applyCurrentRange(null,null,"clear");
-  });
   refreshCurRangeUI();
   refreshCurSyncUI();
   updateCurBadge();
@@ -2914,7 +3228,7 @@
     if(!datasets.length){
       var empty=document.createElement("div");
       empty.className="ds-empty";
-      empty.textContent="まだ保存データがありません。動画を選んで「全編を解析」し、上の「現在の解析を保存」を押すとここにたまります。2件以上保存すると比較・自動分析が使えます（直近3件まで）。";
+      empty.textContent="まだ保存データがありません。動画を選んで「全編を解析」し、解析タブ下部の「現在の解析を保存」を押すとここにたまります。2件以上保存すると比較・自動分析が使えます（直近3件まで）。";
       dsListEl.appendChild(empty);
       return;
     }
@@ -2934,7 +3248,10 @@
       var det=d.samples.filter(function(s){return s.values;}).length;
       var meta=document.createElement("div"); meta.className="ds-meta";
       meta.textContent=fmtSavedAt(d.savedAt)+" 保存 ／ "+fmtTime(d.duration||0)+
-        " ／ 検出 "+det+"フレーム ／ "+(d.calib?"キャリブレーションあり（cm）":"キャリブレーションなし（%）");
+        " ／ 検出 "+det+"フレーム ／ "+(d.calib?"キャリブレーションあり（cm）":"キャリブレーションなし（%）")+
+        (d.syncT!=null?" ／ 同期 "+d.syncT.toFixed(2)+"秒":"")+
+        (d.rangeStart!=null&&d.rangeEnd!=null?
+          " ／ 範囲 "+d.rangeStart.toFixed(2)+"〜"+d.rangeEnd.toFixed(2)+"秒":"");
       main.appendChild(nm); main.appendChild(meta);
       var on=!!selectedIds[d.id];
       var toggle=document.createElement("button");
@@ -2987,6 +3304,14 @@
       ocRow.appendChild(ocSeg);
       row.appendChild(ocRow);
 
+      /* 同期・有効範囲の再調整は折りたたみ（開いたときに骨格を描き直す） */
+      var editDetails=document.createElement("details");
+      editDetails.className="ds-edit";
+      var editSummary=document.createElement("summary");
+      editSummary.textContent="同期ポイント・有効範囲を調整";
+      editDetails.appendChild(editSummary);
+      row.appendChild(editDetails);
+
       /* 骨格プレビュー：スライダー操作中も見えるよう貼り付け表示にする */
       var pvWrap=document.createElement("div"); pvWrap.className="ds-preview-wrap";
       var pvBox=document.createElement("div"); pvBox.className="set-preview";
@@ -2995,7 +3320,7 @@
       var pvBadge=document.createElement("div"); pvBadge.className="set-badge";
       pvBox.appendChild(pvCanvas); pvBox.appendChild(pvBadge);
       pvWrap.appendChild(pvBox);
-      row.appendChild(pvWrap);
+      editDetails.appendChild(pvWrap);
       var pvState={t:0,kind:"sync",label:null};
       function showDsPreview(t,kind,label){
         pvState={t:t,kind:kind,label:label||null};
@@ -3046,7 +3371,7 @@
       sbtns.appendChild(clearBtn);
       syncBox.appendChild(syncHead); syncBox.appendChild(srow);
       syncBox.appendChild(sbtns);
-      row.appendChild(syncBox);
+      editDetails.appendChild(syncBox);
 
       var lowT=feats?feats.tLow:null;
       var kneeT=kneeFlexPreset(feats);
@@ -3127,7 +3452,10 @@
       rangeBox.appendChild(rangeStartUI.row);
       rangeBox.appendChild(rangeEndUI.row);
       rangeBox.appendChild(rbtns);
-      row.appendChild(rangeBox);
+      editDetails.appendChild(rangeBox);
+      editDetails.addEventListener("toggle",function(){
+        if(editDetails.open) showDsPreview(pvState.t,pvState.kind,pvState.label);
+      });
 
       function refreshRangeUI(){
         var rg=rangeOf(d);
@@ -3809,6 +4137,7 @@
     if(hasVideo&&isFinite(video.duration)){
       if(!seeking&&document.activeElement!==seek) seek.value=video.currentTime;
       $("timeNow").textContent=fmtTime(video.currentTime);
+      updateStageBadge(); updateTimelinePlay();
       if(!video.paused&&!analyzing&&performance.now()-lastGraphDraw>120) drawGraph();
       /* 設定欄のプレビューも再生に追従させる（約15fps） */
       if(!video.paused&&performance.now()-lastPreviewDraw>66){
@@ -3832,6 +4161,8 @@
     resizeTimer=setTimeout(function(){
       drawOverlay(); drawGraph(); draw3D(); drawCurPreview();
       dsPreviewRedraws.forEach(function(f){ f(); });
+      var dd=$("dispDetails");
+      if(dd&&dd.open&&typeof drawDisp==="function") drawDisp();
       if(typeof drawCompare==="function") drawCompare();
     },120);
   });
