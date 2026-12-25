@@ -381,6 +381,19 @@
   }
   .outcome-badge.success{background:var(--lime);color:#16240a}
   .outcome-badge.fail{background:var(--danger);color:#2b0d09}
+  /* 動作タイプ（任意選択・なし＝汎用モード） */
+  .move-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .move-row .olab{font-size:13px;font-weight:700;color:var(--sub)}
+  .move-row select{flex:1 1 220px;min-width:0}
+  .ds-move{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ds-move .olab{font-size:12.5px;font-weight:700;color:var(--sub)}
+  .ds-move select{flex:1 1 200px;min-width:0;min-height:40px;font-size:13px}
+  .move-badge{
+    display:inline-block;border-radius:999px;padding:1px 9px;margin-left:8px;
+    font-size:11px;font-weight:800;vertical-align:2px;
+    background:#2a3644;color:var(--cyan);border:1px solid var(--line2);
+  }
+  .analysis .mode-note{color:var(--cyan);font-size:12.5px;font-weight:700;margin:0 0 10px;line-height:1.7}
   @media(max-width:480px){
     .ds-top{flex-wrap:wrap}
     .cmp-row>div{padding:7px 7px;font-size:11.5px}
@@ -739,7 +752,7 @@
         <div class="stats">
           <div class="stat"><div class="lab">重心の最下点</div><div class="val" id="dispLow">--</div></div>
           <div class="stat"><div class="lab">最下点の時刻</div><div class="val" id="dispLowT">--</div></div>
-          <div class="stat"><div class="lab">沈み込み量</div><div class="val" id="dispDepth">--</div></div>
+          <div class="stat"><div class="lab">下降量（開始→最下点）</div><div class="val" id="dispDepth">--</div></div>
           <div class="stat"><div class="lab">重心の最大速度</div><div class="val" id="dispSpeed">--</div></div>
         </div>
         <div class="timing-list" id="timingList" aria-label="伸展開始タイミング"></div>
@@ -791,6 +804,17 @@
       </span>
       <span class="save-note" style="margin-top:0">成功と失敗を両方比較すると、成功を基準に違いと改善アドバイスを出します。タグは保存後にも変更できます。</span>
     </div>
+    <div class="move-row">
+      <label class="olab" for="saveMoveType">動作タイプ（任意）</label>
+      <select id="saveMoveType" aria-label="保存する登りの動作タイプ">
+        <option value="">なし（汎用）</option>
+        <option value="jump">ジャンプ（踏切）</option>
+        <option value="dead">デッドポイント・ランジ</option>
+        <option value="static">静的ムーブ・ロックオフ</option>
+        <option value="hook">ヒール・トゥフック系の体重移動</option>
+      </select>
+      <span class="save-note" style="margin-top:0">選ばなくても汎用モードで分析できます。代表的な動作を選ぶと、その動作に合わせた細かい指摘になります。保存後にも変更できます。</span>
+    </div>
     <div class="save-note">
       「全編を解析」などで記録した時系列データを名前を付けて保存できます。保存できるのは直近3件までで、4件目を保存すると最も古いものから自動で消えます。
       保存データはこの端末のブラウザ内にだけ保持され、送信されません。ブラウザの履歴・サイトデータを消すと保存データも消えます。
@@ -809,14 +833,14 @@
     <section class="card analysis conclusion-card" id="analysisBox" aria-label="自動分析">
       <h2>自動分析・改善アドバイス<span class="hint">ルールベース・結論が先</span></h2>
       <div id="analysisBody">
-        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。「成功」と「失敗」のタグを付けると、成功を基準に改善アドバイスまで出します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
+        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。動作タイプは任意で、未選択（なし）でも汎用モードで分析でき、ジャンプ／デッドポイント・ランジ／静的ムーブ・ロックオフ／フック系を選ぶと細かい指摘になります。「成功」と「失敗」のタグを付けると、成功を基準に改善アドバイスまで出します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
       </div>
     </section>
       <section class="card" aria-label="保存データ">
         <h2>保存データ<span class="hint">直近3件まで・この端末内のみ</span></h2>
         <details class="how-details">
           <summary>比較のやり方</summary>
-    <p class="compare-how">比較のやり方：動画を解析 → 解析タブ下部で名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、このタブに重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの「同期ポイント・有効範囲を調整」を開いて、骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。各データに「成功」「失敗」タグを付けると、自動分析が成功を基準に、失敗との違いと次に試すことを出します。</p>
+    <p class="compare-how">比較のやり方：動画を解析 → 解析タブ下部で名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、このタブに重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの「同期ポイント・有効範囲を調整」を開いて、骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。各データに「成功」「失敗」タグを付けると、自動分析が成功を基準に、失敗との違いと次に試すことを出します。動作タイプ（任意）を選ぶとその動作向けの細かい指摘になり、未選択のままなら汎用モードで分析します。比較するデータ同士でタイプが違う場合は汎用モードになります。</p>
         </details>
     <div class="ds-list" id="dsList"></div>
       </section>
@@ -909,7 +933,7 @@
         <summary>読み取りの注意</summary>
         <div class="acc-body">
     <p>壁に張り付いた姿勢では手足が体や壁に隠れて、関節位置の推定が外れることがあります。骨格の重なりが実際の手足と合っているか、まず目で確認してください。</p>
-    <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、沈み込み・伸び上がりの相対的な変化を見るための目安として使ってください。</p>
+    <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、重心の上下動などの相対的な変化を見るための目安として使ってください。</p>
     <p>全身が映り、できるだけ真横（または真正面）から撮った動画ほど安定します。複数人が映ると、検出対象が入れ替わることがあります。</p>
     <p>cm表示は、キャリブレーション写真と動画の撮影条件（カメラ位置・距離・ズーム・向き）が同じ場合の推定です。条件が違うほど誤差が大きくなります。</p>
           </div>
@@ -2319,6 +2343,90 @@
     }).filter(function(v){return v!=null;});
     var hipXAvgPct=hipXs.length?
       hipXs.reduce(function(a,b){return a+b;},0)/hipXs.length*100:null;
+    /* 汎用・動作タイプ別分析用の追加特徴量（上下動・横移動・安定・保持など） */
+    var ys=com.map(function(p){return p.y;});
+    var yRangeFrac=Math.max(0,pctileOf(ys,95)-pctileOf(ys,5));
+    var high=com[0];
+    com.forEach(function(p){ if(p.y<high.y) high=p; });
+    var tail=com.slice(-5);
+    var endX=medianOf(tail.map(function(p){return p.x;}));
+    var endY=medianOf(tail.map(function(p){return p.y;}));
+    function stdOf(arr){
+      if(arr.length<2) return null;
+      var m=arr.reduce(function(a,b){return a+b;},0)/arr.length;
+      var v=arr.reduce(function(a,b){return a+(b-m)*(b-m);},0)/arr.length;
+      return Math.sqrt(v);
+    }
+    var comStdX=stdOf(xs), comStdY=stdOf(ys);
+    /* 重心xの往復回数（振り子のブレ）：1.5%以上の振れで向きが変わった回数 */
+    var swingCount=0, swingDir=0, swingExtreme=com[0].x;
+    com.forEach(function(p){
+      if(swingDir===0){
+        if(p.x-swingExtreme>0.015){ swingDir=1; swingExtreme=p.x; }
+        else if(swingExtreme-p.x>0.015){ swingDir=-1; swingExtreme=p.x; }
+      }else if(swingDir>0){
+        if(p.x>swingExtreme) swingExtreme=p.x;
+        else if(swingExtreme-p.x>0.015){ swingCount++; swingDir=-1; swingExtreme=p.x; }
+      }else{
+        if(p.x<swingExtreme) swingExtreme=p.x;
+        else if(p.x-swingExtreme>0.015){ swingCount++; swingDir=1; swingExtreme=p.x; }
+      }
+    });
+    /* 腰（股関節中点）の軌跡 */
+    var hipRaw=[];
+    det.forEach(function(smp){
+      var pp=smp.values.pos;
+      if(pp.hipL&&pp.hipR)
+        hipRaw.push({t:smp.t,x:(pp.hipL[0]+pp.hipR[0])/2,y:(pp.hipL[1]+pp.hipR[1])/2});
+    });
+    var hipSmX=smoothVals(hipRaw.map(function(p){return {t:p.t,v:p.x};}));
+    var hipSmY=smoothVals(hipRaw.map(function(p){return {t:p.t,v:p.y};}));
+    var hipPts=hipRaw.map(function(p,i){return {t:p.t,x:hipSmX[i].v,y:hipSmY[i].v};});
+    var hipRangeFrac=function(axis){
+      if(hipPts.length<5) return null;
+      var arr=hipPts.map(function(p){return p[axis];});
+      return Math.max(0,pctileOf(arr,95)-pctileOf(arr,5));
+    };
+    var hipXRangeFrac=hipRangeFrac("x"), hipYRangeFrac=hipRangeFrac("y");
+    var hipStartX=hipPts.length?medianOf(hipPts.slice(0,5).map(function(p){return p.x;})):null;
+    var hipEndX=hipPts.length?medianOf(hipPts.slice(-5).map(function(p){return p.x;})):null;
+    var hipYAvgPct=hipPts.length?
+      hipPts.reduce(function(a,p){return a+p.y;},0)/hipPts.length*100:null;
+    /* 肘の引き付け：左右どちらか小さい方の内角の最小値と、その付近（+15°以内）の保持時間 */
+    var elLpts=angleSeries(ds,"elL"), elRpts=angleSeries(ds,"elR");
+    var elbowMin=null, elbowMinT=null, elbowHoldDur=null;
+    var elMinSeries=[];
+    for(var ei=0;ei<elLpts.length;ei++){
+      var evs=[elLpts[ei].v,elRpts[ei].v].filter(function(v){return v!=null;});
+      elMinSeries.push({t:elLpts[ei].t,v:evs.length?Math.min.apply(null,evs):null});
+    }
+    elMinSeries.forEach(function(p){
+      if(p.v!=null&&(elbowMin==null||p.v<elbowMin)){ elbowMin=p.v; elbowMinT=p.t; }
+    });
+    if(elbowMin!=null){
+      elbowHoldDur=0;
+      for(var ej=0;ej<elMinSeries.length;ej++){
+        var ep=elMinSeries[ej];
+        if(ep.v==null||ep.v>elbowMin+15) continue;
+        var nxt=elMinSeries[ej+1], prv=elMinSeries[ej-1];
+        var step=nxt?nxt.t-ep.t:(prv?ep.t-prv.t:0);
+        if(step>0&&step<0.6) elbowHoldDur+=step;
+      }
+    }
+    /* 体幹前傾の変化幅・開始→終了の変化・重心最高点での前傾 */
+    var trunkPts=angleSeries(ds,"trunk").filter(function(p){return p.v!=null;});
+    var trunkRange=null,trunkDelta=null,trunkAtHigh=null;
+    if(trunkPts.length>=5){
+      var tvals=trunkPts.map(function(p){return p.v;});
+      trunkRange=pctileOf(tvals,95)-pctileOf(tvals,5);
+      trunkDelta=medianOf(trunkPts.slice(-5).map(function(p){return p.v;}))-
+                 medianOf(trunkPts.slice(0,5).map(function(p){return p.v;}));
+      var nearest=trunkPts[0];
+      trunkPts.forEach(function(p){
+        if(Math.abs(p.t-high.t)<Math.abs(nearest.t-high.t)) nearest=p;
+      });
+      trunkAtHigh=nearest.v;
+    }
     var f={
       detCount:det.length,totalCount:ds.samples.length,
       duration:ds.duration||com[com.length-1].t,
@@ -2338,14 +2446,50 @@
       hipXAvgPct:hipXAvgPct,
       hipXAvgCm:(ds.calib&&hipXAvgPct!=null)?
         hipXAvgPct/100*ds.calib.cmPerUnitY*aspect:null,
-      minAngle:{},minAngleT:{},avgAngle:{},ext:{}
+      tStart:com[0].t,tEnd:com[com.length-1].t,
+      spanDur:Math.max(0,com[com.length-1].t-com[0].t),
+      tHigh:high.t,highY:high.y,
+      yRangePct:yRangeFrac*100,
+      yRangeCm:ds.calib?yRangeFrac*ds.calib.cmPerUnitY:null,
+      xTravelPct:(endX-startX)*100,
+      xTravelCm:ds.calib?(endX-startX)*ds.calib.cmPerUnitY*aspect:null,
+      upTravelPct:(startY-endY)*100,
+      upTravelCm:ds.calib?(startY-endY)*ds.calib.cmPerUnitY:null,
+      comSwayPct:(comStdX!=null&&comStdY!=null)?
+        Math.hypot(comStdX,comStdY)*100:null,
+      comSwayCm:(ds.calib&&comStdX!=null&&comStdY!=null)?
+        Math.hypot(comStdX*aspect,comStdY)*ds.calib.cmPerUnitY:null,
+      swingCount:swingCount,
+      hipXRangePct:hipXRangeFrac==null?null:hipXRangeFrac*100,
+      hipXRangeCm:(ds.calib&&hipXRangeFrac!=null)?
+        hipXRangeFrac*ds.calib.cmPerUnitY*aspect:null,
+      hipYRangePct:hipYRangeFrac==null?null:hipYRangeFrac*100,
+      hipYRangeCm:(ds.calib&&hipYRangeFrac!=null)?
+        hipYRangeFrac*ds.calib.cmPerUnitY:null,
+      hipTravelXPct:(hipStartX!=null&&hipEndX!=null)?(hipEndX-hipStartX)*100:null,
+      hipTravelXCm:(ds.calib&&hipStartX!=null&&hipEndX!=null)?
+        (hipEndX-hipStartX)*ds.calib.cmPerUnitY*aspect:null,
+      hipYAvgPct:hipYAvgPct,
+      hipHeightAvgCm:hipYAvgPct==null?null:heightCmCal(hipYAvgPct/100,ds.calib),
+      elbowMin:elbowMin,elbowMinT:elbowMinT,elbowHoldDur:elbowHoldDur,
+      trunkRange:trunkRange,trunkDelta:trunkDelta,trunkAtHigh:trunkAtHigh,
+      minAngle:{},minAngleT:{},maxAngle:{},maxAngleT:{},avgAngle:{},ext:{}
     };
     ["kneeL","kneeR","hipL","hipR","ankL","ankR","shL","shR","elL","elR","trunk"].forEach(function(k){
       var pts=angleSeries(ds,k).filter(function(p){return p.v!=null;});
-      if(!pts.length){ f.minAngle[k]=null; f.minAngleT[k]=null; f.avgAngle[k]=null; return; }
-      var mn=pts[0],sum=0;
-      pts.forEach(function(p){ if(p.v<mn.v) mn=p; sum+=p.v; });
-      f.minAngle[k]=mn.v; f.minAngleT[k]=mn.t; f.avgAngle[k]=sum/pts.length;
+      if(!pts.length){
+        f.minAngle[k]=null; f.minAngleT[k]=null;
+        f.maxAngle[k]=null; f.maxAngleT[k]=null; f.avgAngle[k]=null; return;
+      }
+      var mn=pts[0],mx=pts[0],sum=0;
+      pts.forEach(function(p){
+        if(p.v<mn.v) mn=p;
+        if(p.v>mx.v) mx=p;
+        sum+=p.v;
+      });
+      f.minAngle[k]=mn.v; f.minAngleT[k]=mn.t;
+      f.maxAngle[k]=mx.v; f.maxAngleT[k]=mx.t;
+      f.avgAngle[k]=sum/pts.length;
       if(k==="trunk"){
         f.trunkMax=Math.max.apply(null,pts.map(function(p){return p.v;}));
       }
@@ -2667,6 +2811,8 @@
       datasets.forEach(function(d){
         if(!(typeof d.syncT==="number"&&isFinite(d.syncT)&&d.syncT>=0)) d.syncT=null;
         if(d.outcome!=="success"&&d.outcome!=="fail") d.outcome=null;
+        /* 動作タイプなしの旧保存データは「なし（汎用）」扱い */
+        if(["jump","dead","static","hook"].indexOf(d.moveType)<0) d.moveType=null;
         if(!rangeOf(d)){ d.rangeStart=null; d.rangeEnd=null; }
       });
     }catch(e){ datasets=[]; }
@@ -2687,6 +2833,43 @@
   /* 成功／失敗タグ（保存時に選択、保存後も各データで変更可・未設定可） */
   var saveOutcome=null;
   function outcomeLabel(v){ return v==="success"?"成功":v==="fail"?"失敗":"未設定"; }
+  /* 動作タイプ（任意選択）。未選択＝汎用モード、選択時は動作別の細かい指摘になる */
+  var MOVE_TYPES=[
+    {key:"",label:"なし（汎用）"},
+    {key:"jump",label:"ジャンプ（踏切）"},
+    {key:"dead",label:"デッドポイント・ランジ"},
+    {key:"static",label:"静的ムーブ・ロックオフ"},
+    {key:"hook",label:"ヒール・トゥフック系の体重移動"}
+  ];
+  function moveTypeOf(d){
+    return (d&&["jump","dead","static","hook"].indexOf(d.moveType)>=0)?d.moveType:"";
+  }
+  function moveTypeLabel(key){
+    for(var i=0;i<MOVE_TYPES.length;i++)
+      if(MOVE_TYPES[i].key===key) return MOVE_TYPES[i].label;
+    return MOVE_TYPES[0].label;
+  }
+  /* 分析モード判定：対象データのタイプが全部同じならそのモード、
+     違うタイプが混ざる場合は汎用モードにする */
+  function analysisModeFor(items){
+    var types=[];
+    items.forEach(function(x){
+      var t=moveTypeOf(x.ds);
+      if(types.indexOf(t)<0) types.push(t);
+    });
+    if(types.length<=1)
+      return {mode:types.length?types[0]:"",mixed:false,types:types};
+    return {mode:"",mixed:true,types:types};
+  }
+  function modeNoteText(modeInfo){
+    if(modeInfo.mixed)
+      return "動作タイプが異なる（"+
+        modeInfo.types.map(moveTypeLabel).join("／")+
+        "）ため、汎用モードで分析しています。同じタイプにそろえると細かい指摘になります。";
+    if(!modeInfo.mode)
+      return "動作タイプ未選択のため、汎用モードで分析しています（タイプを選ぶと細かい指摘になります）。";
+    return "動作タイプ「"+moveTypeLabel(modeInfo.mode)+"」モードで分析しています。";
+  }
   function setSaveOutcome(v){
     saveOutcome=(v==="success"||v==="fail")?v:null;
     document.querySelectorAll("[data-save-outcome]").forEach(function(b){
@@ -2719,6 +2902,7 @@
       rangeStart:currentRange?currentRange.start:null,
       rangeEnd:currentRange?currentRange.end:null,
       outcome:saveOutcome,
+      moveType:$("saveMoveType").value||null,
       samples:packSamples(ds.samples,600)
     };
     datasets.push(entry);
@@ -2750,6 +2934,7 @@
       (entry.syncT!=null?"同期ポイント"+entry.syncT.toFixed(2)+"秒も一緒に保存しました。":"")+
       (rangeOf(entry)?"有効範囲"+fmtRange(rangeOf(entry))+"も一緒に保存しました。":"")+
       (entry.outcome?"「"+outcomeLabel(entry.outcome)+"」タグも付けました。":"")+
+      (entry.moveType?"動作タイプ「"+moveTypeLabel(entry.moveType)+"」も付けました。":"")+
       nextHint,false);
     setSaveOutcome(null); /* 次の動画にタグを持ち越さない */
     renderCompareAll();
@@ -3245,6 +3430,12 @@
         ob.textContent=outcomeLabel(d.outcome);
         nm.appendChild(ob);
       }
+      if(moveTypeOf(d)){
+        var mb=document.createElement("span");
+        mb.className="move-badge";
+        mb.textContent=moveTypeLabel(moveTypeOf(d));
+        nm.appendChild(mb);
+      }
       var det=d.samples.filter(function(s){return s.values;}).length;
       var meta=document.createElement("div"); meta.className="ds-meta";
       meta.textContent=fmtSavedAt(d.savedAt)+" 保存 ／ "+fmtTime(d.duration||0)+
@@ -3303,6 +3494,26 @@
       });
       ocRow.appendChild(ocSeg);
       row.appendChild(ocRow);
+
+      /* 動作タイプ（任意・保存後も変更可。未選択＝汎用モード） */
+      var mvRow=document.createElement("div"); mvRow.className="ds-move";
+      var mvLab=document.createElement("label"); mvLab.className="olab";
+      mvLab.textContent="動作タイプ";
+      var mvSel=document.createElement("select");
+      mvSel.setAttribute("aria-label",d.name+"の動作タイプ");
+      MOVE_TYPES.forEach(function(mt){
+        var o=document.createElement("option");
+        o.value=mt.key; o.textContent=mt.label;
+        mvSel.appendChild(o);
+      });
+      mvSel.value=moveTypeOf(d);
+      mvSel.addEventListener("change",function(){
+        d.moveType=mvSel.value||null;
+        persistDatasets();
+        renderCompareAll();
+      });
+      mvRow.appendChild(mvLab); mvRow.appendChild(mvSel);
+      row.appendChild(mvRow);
 
       /* 同期・有効範囲の再調整は折りたたみ（開いたときに骨格を描き直す） */
       var editDetails=document.createElement("details");
@@ -3662,8 +3873,10 @@
     function depth(x){ return allCalib?x.f.depthCm:x.f.depthPct; }
     function xRange(x){ return allCalib?x.f.xRangeCm:x.f.xRangePct; }
     function speed(x){ return allCalib?x.f.speedMaxCm:x.f.speedMaxPct; }
+    var modeInfo=analysisModeFor(list);
     var rows=[
       ["結果タグ",function(x){return outcomeLabel(x.ds.outcome);}],
+      ["動作タイプ",function(x){return moveTypeLabel(moveTypeOf(x.ds));}],
       ["膝 左 最小内角（最大屈曲）",function(x){return fmtDeg(x.f.minAngle.kneeL);}],
       ["膝 右 最小内角（最大屈曲）",function(x){return fmtDeg(x.f.minAngle.kneeR);}],
       ["股関節 左 最小内角",function(x){return fmtDeg(x.f.minAngle.hipL);}],
@@ -3676,32 +3889,68 @@
       ["肘 右 最小内角",function(x){return fmtDeg(x.f.minAngle.elR);}],
       ["体幹前傾 平均",function(x){return fmtDeg(x.f.avgAngle.trunk);}],
       ["体幹前傾 最大",function(x){return fmtDeg(x.f.trunkMax);}],
-      [allCalib?"重心最下点の高さ（地面から）":"重心最下点の位置（画面上端から）",
-        function(x){return fmt1(allCalib?x.f.heightLowCm:x.f.heightLowPct,unit);}],
-      ["沈み込み量（開始位置から）",function(x){return fmt1(depth(x),unit);}],
-      ["同期ポイント",function(x){
-        var st=syncOf(x.ds); return st==null?"未設定":fmtSec(st);}],
-      ["有効範囲",function(x){return fmtRange(rangeOf(x.ds));}],
-      ["重心最下点の時刻",function(x){
-        return fmtSec(x.f.tLow)+syncRelText(x,x.f.tLow);}],
+      ["重心の上下動幅",function(x){
+        return fmt1(allCalib?x.f.yRangeCm:x.f.yRangePct,unit);}],
       ["重心xの移動幅",function(x){return fmt1(xRange(x),unit);}],
+      ["重心の横移動量（開始→終了）",function(x){
+        return fmt1(allCalib?x.f.xTravelCm:x.f.xTravelPct,unit);}],
+      ["重心の上昇量（開始→終了）",function(x){
+        return fmt1(allCalib?x.f.upTravelCm:x.f.upTravelPct,unit);}],
+      ["動作時間（検出区間）",function(x){return fmtSec(x.f.spanDur);}],
       ["重心の最大速度",function(x){
         var v=speed(x); return v==null?"--":Math.round(v)+unit+"/秒";}],
-      ["踏切時間相当（沈み込み〜伸び上がり）",function(x){
-        return x.f.moveDur==null?"--":x.f.moveDur.toFixed(2)+"秒";}],
-      ["膝 左 伸展開始−最下点",function(x){
-        var e=x.f.ext.kneeL;
-        return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
-      ["膝 右 伸展開始−最下点",function(x){
-        var e=x.f.ext.kneeR;
-        return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
-      ["足首 左 伸展開始−最下点",function(x){
-        var e=x.f.ext.ankL;
-        return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
-      ["足首 右 伸展開始−最下点",function(x){
-        var e=x.f.ext.ankR;
-        return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}]
+      ["同期ポイント",function(x){
+        var st=syncOf(x.ds); return st==null?"未設定":fmtSec(st);}],
+      ["有効範囲",function(x){return fmtRange(rangeOf(x.ds));}]
     ];
+    if(modeInfo.mode==="jump"){
+      rows.push(
+        [allCalib?"重心最下点の高さ（地面から）":"重心最下点の位置（画面上端から）",
+          function(x){return fmt1(allCalib?x.f.heightLowCm:x.f.heightLowPct,unit);}],
+        ["沈み込み量（開始位置から）",function(x){return fmt1(depth(x),unit);}],
+        ["重心最下点の時刻",function(x){
+          return fmtSec(x.f.tLow)+syncRelText(x,x.f.tLow);}],
+        ["踏切時間相当（沈み込み〜伸び上がり）",function(x){
+          return x.f.moveDur==null?"--":x.f.moveDur.toFixed(2)+"秒";}],
+        ["膝 左 伸展開始−最下点",function(x){
+          var e=x.f.ext.kneeL;
+          return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
+        ["膝 右 伸展開始−最下点",function(x){
+          var e=x.f.ext.kneeR;
+          return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
+        ["足首 左 伸展開始−最下点",function(x){
+          var e=x.f.ext.ankL;
+          return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
+        ["足首 右 伸展開始−最下点",function(x){
+          var e=x.f.ext.ankR;
+          return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}]
+      );
+    }else if(modeInfo.mode==="dead"){
+      rows.push(
+        ["重心xの往復回数（振り子）",function(x){return x.f.swingCount+"回";}],
+        ["到達時（重心最高点）の体幹前傾",function(x){return fmtDeg(x.f.trunkAtHigh);}]
+      );
+    }else if(modeInfo.mode==="static"){
+      rows.push(
+        ["肘の最小内角（引き付け深さ）",function(x){return fmtDeg(x.f.elbowMin);}],
+        ["引き付け保持時間（最小+15°以内）",function(x){return fmtSec(x.f.elbowHoldDur);}],
+        ["重心のブレ（標準偏差）",function(x){
+          return fmt1(allCalib?x.f.comSwayCm:x.f.comSwayPct,unit);}],
+        [allCalib?"腰の高さ 平均（地面から）":"腰の位置 平均（画面上端から）",
+          function(x){return fmt1(allCalib?x.f.hipHeightAvgCm:x.f.hipYAvgPct,unit);}]
+      );
+    }else if(modeInfo.mode==="hook"){
+      rows.push(
+        ["腰の横移動幅",function(x){
+          return fmt1(allCalib?x.f.hipXRangeCm:x.f.hipXRangePct,unit);}],
+        ["腰の横移動量（開始→終了）",function(x){
+          return fmt1(allCalib?x.f.hipTravelXCm:x.f.hipTravelXPct,unit);}],
+        ["体幹前傾の変化幅",function(x){return fmtDeg(x.f.trunkRange);}],
+        ["体幹前傾の変化（開始→終了）",function(x){
+          return x.f.trunkDelta==null?"--":
+            (x.f.trunkDelta>0?"+":"")+Math.round(x.f.trunkDelta)+"°";}]
+      );
+    }
     var cols="minmax(96px,1.25fr) repeat("+list.length+",minmax(0,1fr))";
     var head=document.createElement("div"); head.className="cmp-row";
     head.style.gridTemplateColumns=cols;
@@ -3729,10 +3978,11 @@
   /* 成功を基準にした改善アドバイス（ルールベース）。
      比較対象に成功・失敗タグの両方があるときだけ動き、trueを返す。
      数値根拠を必ず併記し、閾値未満の小さい差は言わない。 */
-  function renderSuccessFailAdvice(list,allCalib,body){
+  function renderSuccessFailAdvice(list,allCalib,body,modeInfo){
     var succ=list.filter(function(x){return x.ds.outcome==="success";});
     var fail=list.filter(function(x){return x.ds.outcome==="fail";});
     if(!succ.length||!fail.length) return false;
+    if(!modeInfo) modeInfo=analysisModeFor(succ.concat(fail));
     var unit=allCalib?"cm":"%";
     function avg(group,fn){
       var vals=group.map(fn).filter(function(v){return v!=null&&isFinite(v);});
@@ -3758,7 +4008,8 @@
                      advice:advice,adviceKey:adviceKey||title});
     }
 
-    /* 沈み込み量 */
+    if(modeInfo.mode==="jump"){
+    /* ジャンプ（踏切）モード：沈み込み量 */
     var sDepth=avg(succ,function(x){return allCalib?x.f.depthCm:x.f.depthPct;});
     var fDepth=avg(fail,function(x){return allCalib?x.f.depthCm:x.f.depthPct;});
     var depthThr=allCalib?5:3;
@@ -3877,8 +4128,375 @@
         "沈み込みから伸び上がりまでの時間を短くする。沈んだらすぐ切り返す。","speed");
     }
 
+    }else{
+      /* 汎用／デッド／静的／フック系：動作タイプに合わせた項目で指摘する。
+         汎用モードではジャンプ前提の言葉を使わない。 */
+      var mode=modeInfo.mode;
+      var lenThr=allCalib?5:3, xThr=allCalib?5:4;
+      function groupUnit(group,cmKey,pctKey){
+        return avg(group,function(x){return allCalib?x.f[cmKey]:x.f[pctKey];});
+      }
+      function cmpFinding(title,key,thr,sVal,fVal,diffFn,adviceFn){
+        if(sVal==null||fVal==null||!(thr>0)||Math.abs(fVal-sVal)<thr) return;
+        var d=fVal-sVal;
+        add(Math.abs(d)/thr,title,diffFn(d,sVal,fVal),adviceFn(d,sVal,fVal),key);
+      }
+      function fmtSecPair(v){ return v.toFixed(2)+"秒"; }
+      function trunkFinding(){
+        cmpFinding("体幹の前傾","trunk",5,
+          avg(succ,function(x){return x.f.avgAngle.trunk;}),
+          avg(fail,function(x){return x.f.avgAngle.trunk;}),
+          function(d,sv,fv){
+            return "体幹前傾（平均）は"+fLab+"の方が"+Math.round(Math.abs(d))+"°"+
+              (d>0?"強い":"弱い")+pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d,sv){
+            return d>0?
+              "上体を少し起こし気味にして、成功の前傾（平均"+fmtDeg(sv)+"）に近づける。":
+              "上体を壁側へ倒し気味にして、成功の前傾（平均"+fmtDeg(sv)+"）に近づける。";
+          });
+      }
+      function speedFinding(fasterAdvice){
+        var sSpd=groupUnit(succ,"speedMaxCm","speedMaxPct");
+        var fSpd=groupUnit(fail,"speedMaxCm","speedMaxPct");
+        var thr=sSpd!=null?Math.max(allCalib?10:8,sSpd*0.2):null;
+        cmpFinding("動作の速さ","speed",thr,sSpd,fSpd,
+          function(d,sv,fv){
+            return "重心の最大速度は"+fLab+"の方が"+Math.round(Math.abs(d))+unit+
+              "/秒"+(d<0?"遅い":"速い")+
+              pair(sv,fv,function(v){return Math.round(v)+unit+"/秒";})+"。";
+          },
+          function(d){
+            return d<0?fasterAdvice:
+              "速すぎる可能性がある。成功の速さに近づけて、動きをコントロールする。";
+          });
+      }
+      function spanFinding(slowAdvice,fastAdvice){
+        var sSpan=avg(succ,function(x){return x.f.spanDur;});
+        var fSpan=avg(fail,function(x){return x.f.spanDur;});
+        var thr=sSpan!=null?Math.max(0.3,sSpan*0.15):null;
+        cmpFinding("動作時間","time",thr,sSpan,fSpan,
+          function(d,sv,fv){
+            return "動作時間（検出区間）は"+fLab+"の方が"+Math.abs(d).toFixed(2)+
+              "秒"+(d>0?"長い":"短い")+pair(sv,fv,fmtSecPair)+"。";
+          },
+          function(d){ return d>0?slowAdvice:fastAdvice; });
+      }
+      function jointMinFinding(label,keys,key,thr,deepAdvice,shallowAdvice){
+        var sV=avg(succ,function(x){
+          return sideAvg(x,keys,function(xx,k){return xx.f.minAngle[k];});});
+        var fV=avg(fail,function(x){
+          return sideAvg(x,keys,function(xx,k){return xx.f.minAngle[k];});});
+        cmpFinding(label+"の曲げの深さ",key,thr,sV,fV,
+          function(d,sv,fv){
+            return label+"の最大屈曲は"+fLab+"の方が"+(d>0?"浅い":"深い")+
+              "（最小内角が"+Math.round(Math.abs(d))+"°"+(d>0?"大きい":"小さい")+"）"+
+              pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d){ return d>0?deepAdvice:shallowAdvice; });
+      }
+      function rangeFinding(title,key,cmKey,pctKey,thr,what,biggerAdvice,smallerAdvice){
+        cmpFinding(title,key,thr,
+          groupUnit(succ,cmKey,pctKey),groupUnit(fail,cmKey,pctKey),
+          function(d,sv,fv){
+            return what+"は"+fLab+"の方が"+Math.abs(d).toFixed(1)+unit+
+              (d>0?"大きい":"小さい")+pair(sv,fv,fmtU)+"。";
+          },
+          function(d){ return d>0?biggerAdvice:smallerAdvice; });
+      }
+      function travelAbsFinding(title,key,cmKey,pctKey,thr,what,biggerAdvice,smallerAdvice){
+        function absAvg(group){
+          return avg(group,function(x){
+            var v=allCalib?x.f[cmKey]:x.f[pctKey];
+            return v==null?null:Math.abs(v);
+          });
+        }
+        cmpFinding(title,key,thr,absAvg(succ),absAvg(fail),
+          function(d,sv,fv){
+            return what+"は"+fLab+"の方が"+Math.abs(d).toFixed(1)+unit+
+              (d>0?"大きい":"小さい")+pair(sv,fv,fmtU)+"。";
+          },
+          function(d){ return d>0?biggerAdvice:smallerAdvice; });
+      }
+      function upTravelFinding(title){
+        cmpFinding(title,"comy",lenThr,
+          groupUnit(succ,"upTravelCm","upTravelPct"),
+          groupUnit(fail,"upTravelCm","upTravelPct"),
+          function(d,sv,fv){
+            return "開始から終了にかけての重心の上昇量は"+fLab+"の方が"+
+              Math.abs(d).toFixed(1)+unit+(d>0?"大きい":"小さい")+
+              pair(sv,fv,fmtU)+"。";
+          },
+          function(d){
+            return d>0?
+              "終了時点で重心を上げすぎないようにして、成功の高さに近づける。":
+              "終了時点で重心をもっと高く運んで、成功の高さに近づける。";
+          });
+      }
+
+      if(mode==="dead"){
+        rangeFinding("重心の横移動幅","comx","xRangeCm","xRangePct",xThr,
+          "重心xの移動幅",
+          "横への振れを抑えて、成功の移動幅に近づける（壁から離れすぎない）。",
+          "横への移動を大きくして、成功のように体を運ぶ。");
+        rangeFinding("重心の上下移動幅","comy","yRangeCm","yRangePct",lenThr,
+          "重心の上下動幅",
+          "上下動を抑えて、成功の移動幅に近づける。",
+          "重心をもう少し高く運んで、成功の上下動に近づける。");
+        travelAbsFinding("重心の横への移動量","comx","xTravelCm","xTravelPct",xThr,
+          "開始から終了にかけての重心の横移動量",
+          "横へ運びすぎないようにして、成功の移動量に近づける。",
+          "横へもっと体を運んで、成功の移動量に近づける。");
+        upTravelFinding("到達の高さ");
+        cmpFinding("到達時の体幹","trunk",5,
+          avg(succ,function(x){return x.f.trunkAtHigh;}),
+          avg(fail,function(x){return x.f.trunkAtHigh;}),
+          function(d,sv,fv){
+            return "重心が最も高い時点の体幹前傾は"+fLab+"の方が"+
+              Math.round(Math.abs(d))+"°"+(d>0?"強い":"弱い")+
+              pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d,sv){
+            return d>0?
+              "到達時に上体を少し起こして、成功の前傾（"+fmtDeg(sv)+"）に近づける。":
+              "到達時に上体を壁側へ倒して、成功の前傾（"+fmtDeg(sv)+"）に近づける。";
+          });
+        cmpFinding("振り子のブレ","swing",1,
+          avg(succ,function(x){return x.f.swingCount;}),
+          avg(fail,function(x){return x.f.swingCount;}),
+          function(d,sv,fv){
+            return "重心xの往復回数は成功が約"+sv.toFixed(1)+"回、失敗が約"+
+              fv.toFixed(1)+"回で、"+fLab+"の方が"+Math.abs(d).toFixed(1)+"回"+
+              (d>0?"多い":"少ない")+"。";
+          },
+          function(d,sv){
+            return d>0?
+              "振り子の往復を減らす。揺れが収まる前に次へ行かず、成功（約"+
+                sv.toFixed(1)+"回）の揺れ方に近づける。":
+              "成功のように振り子を使って勢いをつける余地がある（成功は約"+
+                sv.toFixed(1)+"回往復している）。";
+          });
+        jointMinFinding("膝",["kneeL","kneeR"],"tame",8,
+          "膝をもっと曲げて溜めてから体を運ぶ（成功は最小内角が小さいところまで曲げている）。",
+          "膝を曲げすぎず、伸ばすタイミングを速くする。");
+        spanFinding("止まる時間を減らして、成功のテンポに近づける。",
+                    "急ぎすぎず、成功のテンポで体を運ぶ。");
+        speedFinding("体を運ぶ速さを上げる。勢いを使って到達する。");
+      }else if(mode==="static"){
+        cmpFinding("肘の引き付け深さ","elbow",8,
+          avg(succ,function(x){return x.f.elbowMin;}),
+          avg(fail,function(x){return x.f.elbowMin;}),
+          function(d,sv,fv){
+            return "肘の最小内角（引き付けの深さ）は"+fLab+"の方が"+
+              (d>0?"浅い":"深い")+"（最小内角が"+Math.round(Math.abs(d))+"°"+
+              (d>0?"大きい":"小さい")+"）"+pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d,sv){
+            return d>0?
+              "肘をもっと引き付けて、成功の深さ（最小内角"+fmtDeg(sv)+"）に近づける。":
+              "引き付けすぎず、成功の深さ（最小内角"+fmtDeg(sv)+"）に近づける。";
+          });
+        cmpFinding("引き付けの保持時間","hold",0.3,
+          avg(succ,function(x){return x.f.elbowHoldDur;}),
+          avg(fail,function(x){return x.f.elbowHoldDur;}),
+          function(d,sv,fv){
+            return "引き付けた位置（肘の最小内角+15°以内）の保持時間は"+fLab+
+              "の方が"+Math.abs(d).toFixed(2)+"秒"+(d>0?"長い":"短い")+
+              pair(sv,fv,fmtSecPair)+"。";
+          },
+          function(d,sv){
+            return d<0?
+              "引き付けた位置で止まる時間を長くする（成功は約"+sv.toFixed(2)+
+                "秒保持している）。":
+              "止まりすぎず、成功の保持時間（約"+sv.toFixed(2)+"秒）に近づけて次へ移る。";
+          });
+        trunkFinding();
+        cmpFinding("重心の安定（ブレ）","sway",allCalib?2:1.2,
+          groupUnit(succ,"comSwayCm","comSwayPct"),
+          groupUnit(fail,"comSwayCm","comSwayPct"),
+          function(d,sv,fv){
+            return "重心のブレ（位置の標準偏差）は"+fLab+"の方が"+
+              Math.abs(d).toFixed(1)+unit+(d>0?"大きい":"小さい")+
+              pair(sv,fv,fmtU)+"。";
+          },
+          function(d){
+            return d>0?
+              "重心のブレを小さくする。足で壁を押して体を安定させてから次へ移る。":
+              "ブレは成功より小さいので、引き付けの深さや腰の位置など他の要因を見直す。";
+          });
+        cmpFinding("腰の位置","hip",lenThr,
+          groupUnit(succ,"hipHeightAvgCm","hipYAvgPct"),
+          groupUnit(fail,"hipHeightAvgCm","hipYAvgPct"),
+          function(d,sv,fv){
+            if(allCalib)
+              return "腰の高さ（平均）は"+fLab+"の方が"+Math.abs(d).toFixed(1)+
+                "cm"+(d>0?"高い":"低い")+pair(sv,fv,fmtU)+"。";
+            return "腰の位置（平均）は"+fLab+"の方が画面の"+Math.abs(d).toFixed(1)+
+              "%"+(d>0?"下側":"上側")+pair(sv,fv,fmtU)+"。";
+          },
+          function(d){
+            var failTooLow=allCalib?d<0:d>0;
+            return failTooLow?
+              "腰の位置を上げて、成功の腰の高さに近づける。":
+              "腰の位置を下げて、成功の腰の高さに近づける。";
+          });
+        spanFinding("止まる時間を減らして、成功のテンポに近づける。",
+                    "急ぎすぎず、成功のテンポで体を運ぶ。");
+      }else if(mode==="hook"){
+        rangeFinding("腰の横移動幅","hipx","hipXRangeCm","hipXRangePct",xThr,
+          "腰の横移動幅",
+          "腰の横の振れを抑えて、成功の移動幅に近づける。",
+          "腰をもっと横へ運んで、成功の移動幅に近づける。");
+        travelAbsFinding("腰の横への移動量","hipx","hipTravelXCm","hipTravelXPct",xThr,
+          "開始から終了にかけての腰の横移動量",
+          "腰を横へ運びすぎないようにして、成功の移動量に近づける。",
+          "腰をもっと横へ運んで、成功の移動量に近づける。");
+        rangeFinding("重心の横移動幅","comx","xRangeCm","xRangePct",xThr,
+          "重心xの移動幅",
+          "重心の横の振れを抑えて、成功の移動幅に近づける。",
+          "重心をもっと横へ運んで、成功の移動幅に近づける。");
+        cmpFinding("体幹前傾の変化幅","trunkRange",5,
+          avg(succ,function(x){return x.f.trunkRange;}),
+          avg(fail,function(x){return x.f.trunkRange;}),
+          function(d,sv,fv){
+            return "体幹前傾の変化幅は"+fLab+"の方が"+Math.round(Math.abs(d))+"°"+
+              (d>0?"大きい":"小さい")+pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d){
+            return d>0?
+              "体幹の倒し込みの変化を小さくして、成功に近づける。":
+              "体幹をもっと倒し込んで、成功の変化幅に近づける。";
+          });
+        cmpFinding("体幹前傾の変化（開始→終了）","trunkDelta",5,
+          avg(succ,function(x){return x.f.trunkDelta;}),
+          avg(fail,function(x){return x.f.trunkDelta;}),
+          function(d,sv,fv){
+            function sgn(v){ return (v>0?"+":"")+Math.round(v)+"°"; }
+            return "開始から終了にかけての体幹前傾の変化は、成功が"+sgn(sv)+
+              "、失敗が"+sgn(fv)+"で、"+Math.round(Math.abs(d))+"°の差がある。";
+          },
+          function(d,sv){
+            return "終了時点の体幹の倒し方を、成功の変化（"+
+              (sv>0?"+":"")+Math.round(sv)+"°）に近づける。";
+          });
+        jointMinFinding("膝",["kneeL","kneeR"],"knee",8,
+          "膝をもっと曲げて、成功の曲げの深さに近づける。",
+          "膝を曲げすぎず、成功の曲げの深さに近づける。");
+        cmpFinding("膝角度の変化幅","kneeRange",10,
+          avg(succ,function(x){
+            return sideAvg(x,["kneeL","kneeR"],function(xx,k){
+              return (xx.f.maxAngle[k]!=null&&xx.f.minAngle[k]!=null)?
+                xx.f.maxAngle[k]-xx.f.minAngle[k]:null; });}),
+          avg(fail,function(x){
+            return sideAvg(x,["kneeL","kneeR"],function(xx,k){
+              return (xx.f.maxAngle[k]!=null&&xx.f.minAngle[k]!=null)?
+                xx.f.maxAngle[k]-xx.f.minAngle[k]:null; });}),
+          function(d,sv,fv){
+            return "膝角度の変化幅（最大−最小）は"+fLab+"の方が"+
+              Math.round(Math.abs(d))+"°"+(d>0?"大きい":"小さい")+
+              pair(sv,fv,fmtDeg)+"。";
+          },
+          function(d){
+            return d>0?
+              "膝の曲げ伸ばしの幅を小さくして、成功に近づける。":
+              "膝の曲げ伸ばしの幅を大きくして、成功に近づける。";
+          });
+        upTravelFinding("重心高さの変化");
+        rangeFinding("重心の上下動","comy","yRangeCm","yRangePct",lenThr,
+          "重心の上下動幅",
+          "重心の上下動を抑えて、成功の移動幅に近づける。",
+          "重心の上下動を大きくして、成功に近づける。");
+        speedFinding("体重移動の速さを上げて、成功のテンポに近づける。");
+      }else{
+        /* 汎用モード：中立的な項目だけで比べる */
+        rangeFinding("重心の上下動","comy","yRangeCm","yRangePct",lenThr,
+          "重心の上下動幅",
+          "重心の上下動を小さくして、成功の動きに近づける。",
+          "重心の上下動を大きくして、成功の動きに近づける。");
+        rangeFinding("重心の横移動","comx","xRangeCm","xRangePct",xThr,
+          "重心xの移動幅",
+          "重心の横移動を小さくして、成功の動きに近づける。",
+          "重心の横移動を大きくして、成功の動きに近づける。");
+        upTravelFinding("重心高さの変化");
+        travelAbsFinding("重心の横への移動量","comx","xTravelCm","xTravelPct",xThr,
+          "開始から終了にかけての重心の横移動量",
+          "横への移動量を小さくして、成功の動きに近づける。",
+          "横への移動量を大きくして、成功の動きに近づける。");
+        /* 関節角度の最小（最大屈曲）・最大（最も伸びた状態）：差の大きい上位3件 */
+        var jointCands=[];
+        [["膝",["kneeL","kneeR"],8],["肘",["elL","elR"],10],
+         ["股関節",["hipL","hipR"],8],["肩",["shL","shR"],10]].forEach(function(j){
+          var sMin=avg(succ,function(x){
+            return sideAvg(x,j[1],function(xx,k){return xx.f.minAngle[k];});});
+          var fMin=avg(fail,function(x){
+            return sideAvg(x,j[1],function(xx,k){return xx.f.minAngle[k];});});
+          if(sMin!=null&&fMin!=null&&Math.abs(fMin-sMin)>=j[2]){
+            jointCands.push({score:Math.abs(fMin-sMin)/j[2],run:(function(label,keys,thr){
+              return function(){
+                jointMinFinding(label,keys,"joint-"+label,thr,
+                  label+"をもっと曲げて、成功の曲げの深さに近づける。",
+                  label+"を曲げすぎず、成功の曲げの深さに近づける。");
+              };
+            })(j[0],j[1],j[2])});
+          }
+          var sMax=avg(succ,function(x){
+            return sideAvg(x,j[1],function(xx,k){return xx.f.maxAngle[k];});});
+          var fMax=avg(fail,function(x){
+            return sideAvg(x,j[1],function(xx,k){return xx.f.maxAngle[k];});});
+          if(sMax!=null&&fMax!=null&&Math.abs(fMax-sMax)>=j[2]){
+            jointCands.push({score:Math.abs(fMax-sMax)/j[2],
+              run:(function(label,thr,sv,fv){
+                return function(){
+                  cmpFinding(label+"の伸ばし切り","jointmax-"+label,thr,sv,fv,
+                    function(d,s2,f2){
+                      return label+"の最大内角（最も伸びた状態）は"+fLab+"の方が"+
+                        Math.round(Math.abs(d))+"°"+(d>0?"大きい":"小さい")+
+                        pair(s2,f2,fmtDeg)+"。";
+                    },
+                    function(d){
+                      return d>0?
+                        label+"を伸ばし切りすぎず、成功の角度に近づける。":
+                        label+"をもっと伸ばして、成功の角度に近づける。";
+                    });
+                };
+              })(j[0],j[2],sMax,fMax)});
+          }
+        });
+        jointCands.sort(function(a,b){return b.score-a.score;});
+        jointCands.slice(0,3).forEach(function(c){ c.run(); });
+        /* 関節が最も曲がるタイミング（動作全体に対する位置） */
+        [["膝",["kneeL","kneeR"]],["肘",["elL","elR"]]].forEach(function(j){
+          function ratioAvg(group){
+            return avg(group,function(x){
+              if(!(x.f.spanDur>0)) return null;
+              var t=sideAvg(x,j[1],function(xx,k){return xx.f.minAngleT[k];});
+              return t==null?null:(t-x.f.tStart)/x.f.spanDur;
+            });
+          }
+          cmpFinding(j[0]+"が最も曲がるタイミング","timing-"+j[0],0.15,
+            ratioAvg(succ),ratioAvg(fail),
+            function(d,sv,fv){
+              return j[0]+"が最も曲がるタイミングは、成功が動作の"+
+                Math.round(sv*100)+"%地点、失敗が"+Math.round(fv*100)+
+                "%地点で、"+fLab+"の方が"+(d>0?"遅い":"早い")+"。";
+            },
+            function(d,sv){
+              return j[0]+"を曲げるタイミングを、成功（動作の"+
+                Math.round(sv*100)+"%地点）に合わせる。";
+            });
+        });
+        trunkFinding();
+        spanFinding("止まる時間を減らして、成功の動作時間に近づける。",
+                    "急ぎすぎず、成功の動作時間に近づける。");
+        speedFinding("動作全体の速さを上げて、成功のテンポに近づける。");
+      }
+    }
+
     findings.sort(function(a,b){return b.score-a.score;});
 
+    var modeNote=document.createElement("p"); modeNote.className="mode-note";
+    modeNote.textContent=modeNoteText(modeInfo);
+    body.appendChild(modeNote);
     /* 結論を最初に1行 */
     var concl=document.createElement("p"); concl.className="conclusion";
     if(!findings.length){
@@ -3904,7 +4522,14 @@
     var ul=document.createElement("ul");
     if(!findings.length){
       var li0=document.createElement("li");
-      li0.textContent="沈み込み・切り返しタイミング・膝の曲げ・体幹前傾・横のブレ・速度のどれも、"+
+      var checkedItems={
+        jump:"沈み込み・切り返しタイミング・膝の曲げ・体幹前傾・横のブレ・速度",
+        dead:"重心の横・上下移動・到達時の体幹・振り子のブレ・膝の溜め・動作時間",
+        static:"肘の引き付け深さ・保持時間・体幹前傾・重心のブレ・腰の位置",
+        hook:"腰と重心の横移動・体幹前傾の変化・膝角度・重心高さの変化",
+        "":"重心の上下動・横移動・関節角度とそのタイミング・体幹前傾・動作時間・速度"
+      };
+      li0.textContent=(checkedItems[modeInfo.mode]||checkedItems[""])+"のどれも、"+
         "はっきりした差とは言えない範囲でした。数値の詳細は比較表で確認できます。";
       ul.appendChild(li0);
     }
@@ -3968,13 +4593,21 @@
       body.appendChild(p);
       return;
     }
-    if(renderSuccessFailAdvice(list,allCalib,body)) return;
+    var succItems=list.filter(function(x){return x.ds.outcome==="success";});
+    var failItems=list.filter(function(x){return x.ds.outcome==="fail";});
+    var modeInfo=(succItems.length&&failItems.length)?
+      analysisModeFor(succItems.concat(failItems)):analysisModeFor(list);
+    if(renderSuccessFailAdvice(list,allCalib,body,modeInfo)) return;
+    var modeNote=document.createElement("p"); modeNote.className="mode-note";
+    modeNote.textContent=modeNoteText(modeInfo);
+    body.appendChild(modeNote);
     var unit=allCalib?"cm":"%";
     var bullets=[],small=[];
     function name(i){ return "「"+list[i].ds.name+"」"; }
     function valuesText(vals,fmt){
       return "（"+list.map(function(x,i){return x.ds.name+": "+fmt(vals[i]);}).join(" / ")+"）";
     }
+    if(modeInfo.mode==="jump"){
     /* 膝の伸展開始と最下点の前後関係（左右平均）は常に出す */
     var kneeDiffs=list.map(function(x){
       var ds2=[x.f.ext.kneeL,x.f.ext.kneeR].filter(Boolean).map(function(e){return e.diff;});
@@ -4004,7 +4637,10 @@
       bullets.push({score:998,
         text:"同期ポイント基準（同期ポイント＝0秒）："+syncParts.join("、")+"。"});
     }
-    var items=[
+    }
+    var items;
+    if(modeInfo.mode==="jump"){
+    items=[
       {label:"膝左の最大屈曲",kind:"deeper",thr:8,fmt:fmtDeg,
        vals:list.map(function(x){return x.f.minAngle.kneeL;})},
       {label:"膝右の最大屈曲",kind:"deeper",thr:8,fmt:fmtDeg,
@@ -4048,6 +4684,137 @@
        largerWord:"動きが速い",smallerWord:"動きがゆっくり",
        vals:list.map(function(x){return allCalib?x.f.speedMaxCm:x.f.speedMaxPct;})}
     ];
+    }else{
+      var lenThr2=allCalib?5:3, xThr2=allCalib?5:4;
+      function unitVals(cmKey,pctKey){
+        return list.map(function(x){return allCalib?x.f[cmKey]:x.f[pctKey];});
+      }
+      function lenItem(label,cmKey,pctKey,thr,largerWord,smallerWord){
+        return {label:label,kind:"larger",thr:thr,
+          fmt:function(v){return fmt1(v,unit);},
+          largerWord:largerWord,smallerWord:smallerWord,
+          vals:unitVals(cmKey,pctKey)};
+      }
+      function absLenItem(label,cmKey,pctKey,thr,largerWord,smallerWord){
+        var it=lenItem(label,cmKey,pctKey,thr,largerWord,smallerWord);
+        it.vals=it.vals.map(function(v){return v==null?null:Math.abs(v);});
+        return it;
+      }
+      function degItem(label,thr,largerWord,smallerWord,fn){
+        return {label:label,kind:"larger",thr:thr,fmt:fmtDeg,
+          largerWord:largerWord,smallerWord:smallerWord,
+          vals:list.map(fn)};
+      }
+      function secItem(label,thr,fn){
+        return {label:label,kind:"larger",thr:thr,fmt:fmtSec,
+          largerWord:"時間が長い",smallerWord:"時間が短い",
+          diffFmt:function(r){return r.toFixed(2)+"秒";},
+          vals:list.map(fn)};
+      }
+      var trunkAvgItem=degItem("体幹前傾（平均）",5,"前傾が強い","前傾が弱い",
+        function(x){return x.f.avgAngle.trunk;});
+      var spanItem=secItem("動作時間（検出区間）",0.3,
+        function(x){return x.f.spanDur;});
+      var speedItem={label:"重心の最大速度",kind:"larger",thr:0,
+        fmt:function(v){return v==null?"--":Math.round(v)+unit+"/秒";},
+        largerWord:"動きが速い",smallerWord:"動きがゆっくり",
+        vals:unitVals("speedMaxCm","speedMaxPct")};
+      var yRangeItem=lenItem("重心の上下動幅","yRangeCm","yRangePct",lenThr2,
+        "上下動が大きい","上下動が小さい");
+      var xRangeItem=lenItem("重心xの移動幅","xRangeCm","xRangePct",xThr2,
+        "横の移動が大きい","横の移動が小さい");
+      var upItem=lenItem("重心の上昇量（開始→終了）","upTravelCm","upTravelPct",
+        lenThr2,"上昇量が大きい","上昇量が小さい");
+      function jointMinItem(label,key,thr){
+        return {label:label,kind:"deeper",thr:thr,fmt:fmtDeg,
+          vals:list.map(function(x){return x.f.minAngle[key];})};
+      }
+      if(modeInfo.mode==="dead"){
+        items=[
+          xRangeItem,yRangeItem,upItem,
+          absLenItem("重心の横移動量（開始→終了）","xTravelCm","xTravelPct",xThr2,
+            "横への移動量が大きい","横への移動量が小さい"),
+          degItem("到達時（重心最高点）の体幹前傾",5,"前傾が強い","前傾が弱い",
+            function(x){return x.f.trunkAtHigh;}),
+          {label:"重心xの往復回数（振り子）",kind:"larger",thr:1,
+           fmt:function(v){return v+"回";},
+           largerWord:"往復が多い",smallerWord:"往復が少ない",
+           diffFmt:function(r){return r.toFixed(1)+"回";},
+           vals:list.map(function(x){return x.f.swingCount;})},
+          jointMinItem("膝左の最大屈曲（溜め）","kneeL",8),
+          jointMinItem("膝右の最大屈曲（溜め）","kneeR",8),
+          spanItem,speedItem
+        ];
+      }else if(modeInfo.mode==="static"){
+        items=[
+          degItem("肘の最小内角（引き付け深さ）",8,"引き付けが浅い","引き付けが深い",
+            function(x){return x.f.elbowMin;}),
+          secItem("引き付け保持時間（最小+15°以内）",0.3,
+            function(x){return x.f.elbowHoldDur;}),
+          trunkAvgItem,
+          lenItem("重心のブレ（標準偏差）","comSwayCm","comSwayPct",
+            allCalib?2:1.2,"ブレが大きい","ブレが小さい"),
+          lenItem(allCalib?"腰の高さ 平均":"腰の位置 平均",
+            "hipHeightAvgCm","hipYAvgPct",lenThr2,
+            allCalib?"腰が高い":"腰が画面の下側",
+            allCalib?"腰が低い":"腰が画面の上側"),
+          spanItem
+        ];
+      }else if(modeInfo.mode==="hook"){
+        items=[
+          lenItem("腰の横移動幅","hipXRangeCm","hipXRangePct",xThr2,
+            "横の移動が大きい","横の移動が小さい"),
+          absLenItem("腰の横移動量（開始→終了）","hipTravelXCm","hipTravelXPct",xThr2,
+            "横への移動量が大きい","横への移動量が小さい"),
+          xRangeItem,
+          degItem("体幹前傾の変化幅",5,"変化が大きい","変化が小さい",
+            function(x){return x.f.trunkRange;}),
+          degItem("体幹前傾の変化（開始→終了）",5,
+            "前傾の増加が大きい","前傾の増加が小さい",
+            function(x){return x.f.trunkDelta;}),
+          jointMinItem("膝左の最大屈曲","kneeL",8),
+          jointMinItem("膝右の最大屈曲","kneeR",8),
+          upItem,yRangeItem,speedItem
+        ];
+      }else{
+        /* 汎用モード：中立的な項目だけで比べる */
+        items=[
+          yRangeItem,xRangeItem,upItem,
+          absLenItem("重心の横移動量（開始→終了）","xTravelCm","xTravelPct",xThr2,
+            "横への移動量が大きい","横への移動量が小さい"),
+          jointMinItem("膝左の最大屈曲","kneeL",8),
+          jointMinItem("膝右の最大屈曲","kneeR",8),
+          jointMinItem("肘左の最大屈曲","elL",10),
+          jointMinItem("肘右の最大屈曲","elR",10),
+          jointMinItem("股関節左の最大屈曲","hipL",8),
+          jointMinItem("股関節右の最大屈曲","hipR",8),
+          degItem("膝左の最大内角（最も伸びた状態）",8,"伸び切りが大きい","伸び切りが小さい",
+            function(x){return x.f.maxAngle.kneeL;}),
+          degItem("膝右の最大内角（最も伸びた状態）",8,"伸び切りが大きい","伸び切りが小さい",
+            function(x){return x.f.maxAngle.kneeR;}),
+          degItem("膝左が最も曲がるタイミング（動作の位置）",15,
+            "タイミングが遅い","タイミングが早い",
+            function(x){
+              return (x.f.spanDur>0&&x.f.minAngleT.kneeL!=null)?
+                (x.f.minAngleT.kneeL-x.f.tStart)/x.f.spanDur*100:null;
+            }),
+          degItem("膝右が最も曲がるタイミング（動作の位置）",15,
+            "タイミングが遅い","タイミングが早い",
+            function(x){
+              return (x.f.spanDur>0&&x.f.minAngleT.kneeR!=null)?
+                (x.f.minAngleT.kneeR-x.f.tStart)/x.f.spanDur*100:null;
+            }),
+          trunkAvgItem,spanItem,speedItem
+        ];
+        /* タイミング項目は%表示にする */
+        items.forEach(function(it){
+          if(it.label.indexOf("タイミング（動作の位置）")>=0){
+            it.fmt=function(v){return Math.round(v)+"%地点";};
+            it.diffFmt=function(r){return Math.round(r)+"%分";};
+          }
+        });
+      }
+    }
     items.forEach(function(it){
       if(it.vals.some(function(v){return v==null;})) return;
       var mx=Math.max.apply(null,it.vals), mn=Math.min.apply(null,it.vals);
@@ -4065,14 +4832,20 @@
           name(iMax)+"は"+it.fmt(mx)+"で"+range.toFixed(2)+"秒遅い。"+
           "（動画の開始タイミングが違う場合、この差は参考程度）";
       }else{
-        var diffText=(unit==="cm"||it.label.indexOf("速度")>=0||it.label.indexOf("沈み込み")>=0||it.label.indexOf("移動幅")>=0||it.label.indexOf("最下点")>=0)?
-          range.toFixed(1)+unit:Math.round(range)+"°";
+        var diffText=it.diffFmt?it.diffFmt(range):
+          (it.fmt===fmtDeg?Math.round(range)+"°":
+           unit==="cm"||it.label.indexOf("速度")>=0||it.label.indexOf("沈み込み")>=0||
+           it.label.indexOf("移動")>=0||it.label.indexOf("最下点")>=0||
+           it.label.indexOf("上下動")>=0||it.label.indexOf("上昇量")>=0||
+           it.label.indexOf("ブレ")>=0||it.label.indexOf("腰")>=0?
+            range.toFixed(1)+unit:Math.round(range)+"°");
         if(it.label==="重心の最大速度") diffText=Math.round(range)+unit+"/秒";
         text=it.label+"は"+name(iMax)+"が最も大きく"+it.fmt(mx)+"（"+it.largerWord+"）で、"+
           name(iMin)+it.fmt(mn)+"より"+diffText+"大きい。";
       }
       bullets.push({score:range/thr,text:text+valuesText(it.vals,it.fmt)});
     });
+    if(modeInfo.mode==="jump")
     [["kneeL","膝左"],["kneeR","膝右"],["ankL","足首左"],["ankR","足首右"]].forEach(function(pair){
       var vals=list.map(function(x){
         return x.f.ext[pair[0]]?x.f.ext[pair[0]].diff:null;
@@ -4113,8 +4886,11 @@
     var caveat=document.createElement("p"); caveat.className="small-note";
     caveat.textContent=
       "※いずれも姿勢推定からの計算値です。撮影位置・距離・画角が違う動画同士では、実際の動きの差でなくても数値に差が出ます。"+
-      "重心最下点は記録全体で最も沈んだ時点、伸展開始はその前後2秒で内角が最小になった時点として拾っています。"+
-      "「同期±○秒」は各データで設定した同期ポイントを0秒とした相対時刻です。"+
+      (modeInfo.mode==="jump"?
+        "重心最下点は記録全体で最も沈んだ時点、伸展開始はその前後2秒で内角が最小になった時点として拾っています。"+
+        "「同期±○秒」は各データで設定した同期ポイントを0秒とした相対時刻です。":
+        "上下動幅・移動幅は外れ値の影響を抑えるため、重心位置の5〜95パーセンタイルの幅で計算しています。"+
+        "動作時間は有効範囲内（未設定なら記録全体）で体を検出できた区間の長さです。")+
       (list.some(function(x){return !!rangeOf(x.ds);})?
         "有効範囲を設定したデータは、範囲内の数値だけで計算しています。":"")+
       (allCalib?"単位はcm（各データのキャリブレーション換算）です。":
