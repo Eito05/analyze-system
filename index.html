@@ -281,8 +281,58 @@
   }
   .ds-sync-btns button:disabled{color:var(--faint);opacity:.55}
   .ds-sync-btns .ds-sync-clear{color:var(--danger)}
-  .ds-range-lab{flex:none;width:34px;font-size:12px;font-weight:700;color:var(--sub)}
+  .ds-range-lab{flex:none;width:44px;font-size:12px;font-weight:700;color:var(--sub)}
   .cur-range{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+
+  /* ---------- 同期ポイント・有効範囲の設定（姿勢プレビュー付き） ---------- */
+  .set-panel{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+  .set-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:10px}
+  .set-head h3{font-size:15px;margin:0}
+  .set-head .hint{font-size:12px;color:var(--faint)}
+  .set-body{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){
+    .set-body{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
+  }
+  /* スライダーを操作している間も姿勢が見えるよう、プレビューを貼り付ける */
+  .set-preview-wrap{position:sticky;top:8px;z-index:4;background:var(--panel);padding-bottom:8px}
+  .set-preview{
+    position:relative;background:#000;border:2px solid var(--line2);
+    border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .set-preview canvas{display:block;width:100%;height:210px}
+  @media(max-width:560px){.set-preview canvas{height:190px}}
+  .set-preview.kind-sync{border-color:var(--cyan)}
+  .set-preview.kind-start{border-color:var(--lime)}
+  .set-preview.kind-end{border-color:var(--orange)}
+  .set-badge{
+    position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);
+    background:rgba(8,10,12,.85);border:1px solid var(--line2);color:var(--text);
+    font-size:12px;font-weight:700;border-radius:999px;padding:3px 11px;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .set-preview.kind-sync .set-badge{border-color:var(--cyan);color:var(--cyan)}
+  .set-preview.kind-start .set-badge{border-color:var(--lime);color:var(--lime)}
+  .set-preview.kind-end .set-badge{border-color:var(--orange);color:var(--orange)}
+  .set-preview-note{color:var(--faint);font-size:12px;line-height:1.7;margin:8px 2px 0}
+  .set-block{
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    margin-bottom:10px;background:var(--panel2);
+  }
+  .set-block:last-child{margin-bottom:0}
+  #curSyncBlock.adjusting{border-color:var(--cyan)}
+  #curRangeBlock.adjusting-start{border-color:var(--lime)}
+  #curRangeBlock.adjusting-end{border-color:var(--orange)}
+  .kind-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  input[type=range].kind-sync{accent-color:var(--cyan)}
+  input[type=range].kind-start{accent-color:var(--lime)}
+  input[type=range].kind-end{accent-color:var(--orange)}
+  .ds-preview-wrap{position:sticky;top:8px;z-index:3;background:var(--panel2);padding-bottom:6px}
+  .ds-preview-wrap .set-preview canvas{height:200px}
+  .ds-sync{border:1px solid transparent;border-radius:12px;padding:10px 12px}
+  .ds-sync.adjusting{background:#10161c}
+  .ds-sync.adjusting.kind-sync{border-color:var(--cyan)}
+  .ds-sync.adjusting.kind-start{border-color:var(--lime)}
+  .ds-sync.adjusting.kind-end{border-color:var(--orange)}
   .ds-chip{flex:none;width:14px;height:14px;border-radius:4px}
   .ds-main{flex:1;min-width:0}
   .ds-name{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -393,6 +443,66 @@
           <span id="nextBarText"></span>
           <button class="cbtn primary" id="nextBarBtn" type="button">保存と比較へ進む</button>
         </div>
+
+        <div class="set-panel" aria-label="同期ポイントと有効範囲の設定">
+          <div class="set-head">
+            <h3>同期ポイント・有効範囲</h3>
+            <span class="hint">姿勢を見ながら設定できます。保存するとそのまま引き継がれます</span>
+          </div>
+          <div class="set-body">
+            <div class="set-preview-wrap">
+              <div class="set-preview" id="curPreviewBox">
+                <canvas id="curPreview" aria-label="設定中の時刻の姿勢プレビュー"></canvas>
+                <div class="set-badge" id="curPreviewBadge">動画を選ぶと、ここにその時刻の姿勢が出ます</div>
+              </div>
+              <p class="set-preview-note">
+                スライダーを動かすと、動画がその時刻で止まって姿勢が表示されます。
+                <span style="color:var(--cyan)">■同期ポイント</span>
+                <span style="color:var(--lime)">■開始</span>
+                <span style="color:var(--orange)">■終了</span>
+                は下のタイムラインにも出ます。保存後の再調整は「保存と比較」の骨格プレビューでできます。
+              </p>
+            </div>
+            <div class="set-controls">
+              <div class="set-block" id="curSyncBlock">
+                <div class="ds-sync-head">
+                  <span class="slab"><span class="kind-dot" style="background:var(--cyan)"></span>同期ポイント</span>
+                  <span class="ds-sync-val unset" id="curSyncVal">未設定</span>
+                </div>
+                <div class="ds-sync-row">
+                  <button type="button" class="ds-step" id="curSyncDown" aria-label="同期ポイントを0.01秒前へ">−</button>
+                  <input type="range" class="kind-sync" id="curSyncSlider" min="0" max="1" step="0.01" value="0" aria-label="同期ポイント（秒）">
+                  <button type="button" class="ds-step" id="curSyncUp" aria-label="同期ポイントを0.01秒後へ">＋</button>
+                </div>
+                <div class="ds-sync-btns">
+                  <button type="button" id="curSyncNowBtn">現在の位置を同期ポイントに</button>
+                  <button type="button" id="curSyncLowBtn">重心最下点に合わせる</button>
+                  <button type="button" id="curSyncKneeBtn">膝最大屈曲に合わせる</button>
+                  <button type="button" class="ds-sync-clear" id="curSyncClearBtn">解除（同期なし）</button>
+                </div>
+              </div>
+              <div class="set-block" id="curRangeBlock">
+                <div class="ds-sync-head">
+                  <span class="slab">分析の有効範囲</span>
+                  <span class="ds-sync-val unset" id="curRangeVal">全体</span>
+                </div>
+                <div class="ds-sync-row">
+                  <span class="ds-range-lab"><span class="kind-dot" style="background:var(--lime)"></span>開始</span>
+                  <input type="range" class="kind-start" id="curRangeStart" min="0" max="1" step="0.01" value="0" aria-label="有効範囲の開始時刻（秒）">
+                </div>
+                <div class="ds-sync-row">
+                  <span class="ds-range-lab"><span class="kind-dot" style="background:var(--orange)"></span>終了</span>
+                  <input type="range" class="kind-end" id="curRangeEnd" min="0" max="1" step="0.01" value="1" aria-label="有効範囲の終了時刻（秒）">
+                </div>
+                <div class="ds-sync-btns">
+                  <button type="button" id="curRangeStartNow">現在の位置を開始に</button>
+                  <button type="button" id="curRangeEndNow">現在の位置を終了に</button>
+                  <button type="button" class="ds-sync-clear" id="curRangeClear" disabled>解除（全体に戻す）</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="card" aria-label="角度の推移">
@@ -437,25 +547,9 @@
           <div class="stat"><div class="lab">重心の最大速度</div><div class="val" id="dispSpeed">--</div></div>
         </div>
         <div class="timing-list" id="timingList" aria-label="伸展開始タイミング"></div>
-        <div class="cur-range" aria-label="分析の有効範囲">
-          <div class="ds-sync-head">
-            <span class="slab">分析の有効範囲</span>
-            <span class="ds-sync-val unset" id="curRangeVal">全体</span>
-          </div>
-          <div class="ds-sync-row">
-            <span class="ds-range-lab">開始</span>
-            <input type="range" id="curRangeStart" min="0" max="1" step="0.01" value="0" aria-label="有効範囲の開始時刻（秒）">
-          </div>
-          <div class="ds-sync-row">
-            <span class="ds-range-lab">終了</span>
-            <input type="range" id="curRangeEnd" min="0" max="1" step="0.01" value="1" aria-label="有効範囲の終了時刻（秒）">
-          </div>
-          <div class="ds-sync-btns">
-            <button type="button" id="curRangeClear" disabled>解除（全体に戻す）</button>
-          </div>
-        </div>
         <p class="defnote">
-          重心の最下点は、記録全体（有効範囲を設定した場合はその範囲内）で最も沈んだ時点です。伸展開始は、その前後2秒で膝・足首の内角が最も小さくなった時点（屈曲が最大になり、伸ばし始める境目）として拾っています。範囲外はグラフで薄く表示され、数値の計算には入りません。保存すると、有効範囲も一緒に保存されます。
+          有効範囲と同期ポイントは、動画の下の「同期ポイント・有効範囲」で姿勢を見ながら設定できます。
+          重心の最下点は、記録全体（有効範囲を設定した場合はその範囲内）で最も沈んだ時点です。伸展開始は、その前後2秒で膝・足首の内角が最も小さくなった時点（屈曲が最大になり、伸ばし始める境目）として拾っています。範囲外はグラフで薄く表示され、数値の計算には入りません。保存すると、同期ポイントと有効範囲も一緒に保存されます。
           キャリブレーション設定時はcm、未設定時は画面に対する%（百分率ポイント）で表示します。
         </p>
       </section>
@@ -556,7 +650,7 @@
 
   <section class="card compare-card" id="compareCard" aria-label="保存と比較">
     <h2>保存と比較<span class="hint">直近3件まで・この端末内のみ</span></h2>
-    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。</p>
+    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。</p>
     <div class="save-row">
       <input type="text" id="saveName" maxlength="40" placeholder="保存名（例：1回目・成功した登り）" aria-label="保存名">
       <button class="cbtn primary" id="saveBtn" type="button" disabled>現在の解析を保存</button>
@@ -706,11 +800,14 @@
     /* 変位グラフ・保存比較用に主要点の正規化座標も記録する */
     out.pos={
       com:[com.x,com.y],
+      nose:[lm[LM.nose].x,lm[LM.nose].y],
       shL:[lm[LM.lSh].x,lm[LM.lSh].y], shR:[lm[LM.rSh].x,lm[LM.rSh].y],
       elL:[lm[LM.lEl].x,lm[LM.lEl].y], elR:[lm[LM.rEl].x,lm[LM.rEl].y],
+      wrL:[lm[LM.lWr].x,lm[LM.lWr].y], wrR:[lm[LM.rWr].x,lm[LM.rWr].y],
       hipL:[lm[LM.lHip].x,lm[LM.lHip].y], hipR:[lm[LM.rHip].x,lm[LM.rHip].y],
       kneeL:[lm[LM.lKnee].x,lm[LM.lKnee].y], kneeR:[lm[LM.rKnee].x,lm[LM.rKnee].y],
-      ankL:[lm[LM.lAnk].x,lm[LM.lAnk].y], ankR:[lm[LM.rAnk].x,lm[LM.rAnk].y]
+      ankL:[lm[LM.lAnk].x,lm[LM.lAnk].y], ankR:[lm[LM.rAnk].x,lm[LM.rAnk].y],
+      footL:[lm[LM.lFoot].x,lm[LM.lFoot].y], footR:[lm[LM.rFoot].x,lm[LM.rFoot].y]
     };
     METRICS.forEach(function(m){
       if(m.tri){
@@ -933,6 +1030,7 @@
       recordSample(t,null);
     }
     drawOverlay(); updateTiles(); draw3D();
+    if(typeof drawCurPreview==="function"){ previewStale=false; drawCurPreview(); }
     if(!analyzing) drawGraph();
   }
 
@@ -1552,6 +1650,7 @@
     objectUrl=URL.createObjectURL(file);
     samples.clear(); currentSaved=false;
     if(typeof resetCurrentRange==="function") resetCurrentRange();
+    if(typeof resetCurrentSync==="function") resetCurrentSync();
     lastLandmarks=null; lastWorld=null; lastMetrics=null; lastConf=null; lastCom=null;
     lastSentTime=-1; fpsEst=30;
     $("csvBtn").disabled=true; updateSampleNote(); updateTiles(); drawOverlay(); draw3D();
@@ -1602,19 +1701,31 @@
     $("timeDur").textContent=fmtTime(video.duration);
     forceFrame=true;
     drawOverlay(); drawGraph(); updateStats();
+    if(typeof refreshCurRangeUI==="function") refreshCurRangeUI();
+    if(typeof refreshCurSyncUI==="function") refreshCurSyncUI();
+    if(typeof drawCurPreview==="function") drawCurPreview();
   });
   video.addEventListener("error",function(){
     if(!hasVideo) return;
     setStatus("err","この動画を再生できませんでした",
       "形式（コーデック）がブラウザ未対応の可能性があります。mp4形式で書き出し直して試してください。");
   });
-  video.addEventListener("seeked",function(){ forceFrame=true; });
+  video.addEventListener("seeking",function(){
+    /* シーク中は前のフレームの骨格を新しい映像に重ねない */
+    if(typeof drawCurPreview==="function"){ previewStale=true; drawCurPreview(); }
+  });
+  video.addEventListener("seeked",function(){
+    forceFrame=true;
+    if(typeof drawCurPreview==="function") drawCurPreview();
+  });
   video.addEventListener("play",function(){
     playIcon.innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+    if(typeof setCurPreviewNow==="function") setCurPreviewNow();
   });
   video.addEventListener("pause",function(){
     playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
     forceFrame=true;
+    if(typeof drawCurPreview==="function") drawCurPreview();
   });
   video.addEventListener("ended",function(){
     playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
@@ -2204,7 +2315,7 @@
       duration:ds.duration,
       aspect:ds.aspect,
       calib:ds.calib,
-      syncT:null,
+      syncT:(typeof currentSyncT==="number"&&isFinite(currentSyncT))?currentSyncT:null,
       rangeStart:currentRange?currentRange.start:null,
       rangeEnd:currentRange?currentRange.end:null,
       samples:packSamples(ds.samples,600)
@@ -2234,7 +2345,10 @@
       "あと1件保存すると比較できます。「2本目の動画を選ぶ」から次の動画を解析・保存してください。";
     showSaveMsg((evicted.length?
       "「"+entry.name+"」を保存しました。直近3件までのため、最も古い「"+evicted[0].name+"」は削除されました。":
-      "「"+entry.name+"」を保存しました（"+datasets.length+"/3件）。")+nextHint,false);
+      "「"+entry.name+"」を保存しました（"+datasets.length+"/3件）。")+
+      (entry.syncT!=null?"同期ポイント"+entry.syncT.toFixed(2)+"秒も一緒に保存しました。":"")+
+      (rangeOf(entry)?"有効範囲"+fmtRange(rangeOf(entry))+"も一緒に保存しました。":"")+
+      nextHint,false);
     renderCompareAll();
   });
 
@@ -2305,10 +2419,209 @@
   function fmtRange(range){
     return range?range.start.toFixed(2)+"〜"+range.end.toFixed(2)+"秒":"全体";
   }
+  /* ---------- 現在の動画の同期ポイント・有効範囲（姿勢プレビュー付き） ----------
+     動画の下の設定欄で決めた値は、保存したときに保存データへ引き継がれる。
+     スライダー操作中は動画をその時刻にシークして止め、プレビューに
+     その瞬間の映像＋骨格を出す（スマホでも同時に見えるよう貼り付け表示）。 */
+  var currentSyncT=null;   /* 現在の動画の同期ポイント（秒）/ null=未設定 */
+  var curPreviewKind="now"; /* now / sync / start / end（どれを調整中か） */
+  var curPreviewT=0;
+  var previewStale=false;   /* シーク直後で骨格がまだ追いついていない */
+  var lastPreviewDraw=0;
+  var KIND_LABEL={now:"現在位置",sync:"同期ポイント",start:"有効範囲・開始",end:"有効範囲・終了"};
+  var KIND_COLOR={sync:"#2fd4f0",start:"#a6e635",end:"#ffb020",now:"#f5f8fa"};
   var curRangeStartEl=$("curRangeStart"), curRangeEndEl=$("curRangeEnd");
   var curRangeValEl=$("curRangeVal"), curRangeClearEl=$("curRangeClear");
+  var curRangeStartNowEl=$("curRangeStartNow"), curRangeEndNowEl=$("curRangeEndNow");
+  var curSyncSliderEl=$("curSyncSlider"), curSyncValEl=$("curSyncVal");
+  var curSyncDownEl=$("curSyncDown"), curSyncUpEl=$("curSyncUp");
+  var curSyncNowEl=$("curSyncNowBtn"), curSyncLowEl=$("curSyncLowBtn");
+  var curSyncKneeEl=$("curSyncKneeBtn"), curSyncClearEl=$("curSyncClearBtn");
+  var curPreviewBoxEl=$("curPreviewBox"), curPreviewEl=$("curPreview");
+  var curPreviewCtx=curPreviewEl.getContext("2d");
+  var curPreviewBadgeEl=$("curPreviewBadge");
+  var curSyncBlockEl=$("curSyncBlock"), curRangeBlockEl=$("curRangeBlock");
+
+  function videoDur(){
+    return (isFinite(video.duration)&&video.duration>0)?video.duration:0;
+  }
+  function updateCurBadge(){
+    curPreviewBoxEl.className="set-preview"+(curPreviewKind==="now"?"":" kind-"+curPreviewKind);
+    curPreviewBadgeEl.textContent=hasVideo?
+      KIND_LABEL[curPreviewKind]+" "+curPreviewT.toFixed(2)+"秒":
+      "動画を選ぶと、ここにその時刻の姿勢が出ます";
+    curSyncBlockEl.classList.toggle("adjusting",curPreviewKind==="sync");
+    curRangeBlockEl.classList.toggle("adjusting-start",curPreviewKind==="start");
+    curRangeBlockEl.classList.toggle("adjusting-end",curPreviewKind==="end");
+  }
+  function setCurPreviewNow(){
+    curPreviewKind="now";
+    curPreviewT=hasVideo?video.currentTime:0;
+    updateCurBadge();
+  }
+  /* 設定中の時刻へ動画をシークして止め、プレビューをその姿勢にする */
+  function seekPreviewTo(t,kind){
+    curPreviewKind=kind; curPreviewT=t;
+    updateCurBadge();
+    if(hasVideo&&videoDur()>0){
+      video.pause();
+      var st=Math.max(0,Math.min(t,Math.max(0,videoDur()-0.01)));
+      if(Math.abs(video.currentTime-st)>0.001){
+        previewStale=true;
+        video.currentTime=st;
+      }else{
+        forceFrame=true;
+        drawCurPreview();
+      }
+    }else drawCurPreview();
+  }
+  /* プレビュー下のタイムライン：有効範囲の帯と各マーカー */
+  function drawTimelineStrip(ctx,x,y,w,h,dur,syncT,range,curT){
+    ctx.fillStyle="#10161c"; ctx.fillRect(x,y,w,h);
+    if(!(dur>0)) return;
+    function X(t){ return x+w*Math.max(0,Math.min(1,t/dur)); }
+    if(range){
+      ctx.fillStyle="rgba(166,230,53,.28)";
+      ctx.fillRect(X(range.start),y,Math.max(2,X(range.end)-X(range.start)),h);
+    }
+    function tick(t,color){
+      if(t==null||!isFinite(t)) return;
+      ctx.strokeStyle=color; ctx.lineWidth=2.4;
+      ctx.beginPath(); ctx.moveTo(X(t),y+1); ctx.lineTo(X(t),y+h-1); ctx.stroke();
+      ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(X(t),y+h/2,3.2,0,Math.PI*2); ctx.fill();
+    }
+    if(range){ tick(range.start,KIND_COLOR.start); tick(range.end,KIND_COLOR.end); }
+    tick(syncT,KIND_COLOR.sync);
+    if(curT!=null&&isFinite(curT)){
+      ctx.fillStyle="#f5f8fa";
+      ctx.beginPath(); ctx.arc(X(curT),y+h/2,2.6,0,Math.PI*2); ctx.fill();
+    }
+  }
+  function drawComMarker(ctx,cx,cy,r){
+    ctx.globalAlpha=1; ctx.strokeStyle="#ffb020"; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.55,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx-r,cy); ctx.lineTo(cx-r*0.35,cy);
+    ctx.moveTo(cx+r*0.35,cy); ctx.lineTo(cx+r,cy);
+    ctx.moveTo(cx,cy-r); ctx.lineTo(cx,cy-r*0.35);
+    ctx.moveTo(cx,cy+r*0.35); ctx.lineTo(cx,cy+r);
+    ctx.stroke();
+  }
+  function drawCurPreview(){
+    if(!curPreviewEl) return;
+    lastPreviewDraw=performance.now();
+    var s=fitCanvas(curPreviewEl), ctx=curPreviewCtx;
+    ctx.setTransform(s.dpr,0,0,s.dpr,0,0);
+    ctx.clearRect(0,0,s.w,s.h);
+    ctx.fillStyle="#000"; ctx.fillRect(0,0,s.w,s.h);
+    var stripH=16, viewH=s.h-stripH;
+    if(hasVideo&&video.readyState>=2&&video.videoWidth&&video.videoHeight){
+      var scale=Math.min(s.w/video.videoWidth,viewH/video.videoHeight);
+      var dw=video.videoWidth*scale, dh=video.videoHeight*scale;
+      var dx=(s.w-dw)/2, dy=(viewH-dh)/2;
+      try{ ctx.drawImage(video,dx,dy,dw,dh); }catch(e){}
+      if(lastLandmarks&&!previewStale){
+        var lm=lastLandmarks;
+        ctx.lineCap="round"; ctx.lineJoin="round";
+        CONNECTIONS.forEach(function(c){
+          var a=lm[c[0]], b=lm[c[1]];
+          var v=Math.min(a.visibility==null?1:a.visibility,b.visibility==null?1:b.visibility);
+          ctx.globalAlpha=v<0.5?0.35:0.95;
+          ctx.strokeStyle=sideColor(c[0],c[1]);
+          ctx.lineWidth=Math.max(2,s.w/240);
+          ctx.shadowColor="rgba(0,0,0,.55)"; ctx.shadowBlur=3;
+          ctx.beginPath();
+          ctx.moveTo(dx+a.x*dw,dy+a.y*dh); ctx.lineTo(dx+b.x*dw,dy+b.y*dh); ctx.stroke();
+        });
+        ctx.shadowBlur=0; ctx.globalAlpha=1;
+        if(lastCom) drawComMarker(ctx,dx+lastCom.x*dw,dy+lastCom.y*dh,Math.max(8,s.w/48));
+      }
+    }else{
+      ctx.fillStyle="#6b7c89";
+      ctx.font="600 13px -apple-system,sans-serif";
+      ctx.textAlign="center";
+      ctx.fillText(hasVideo?"動画を読み込み中…":"動画を選ぶと、ここに姿勢が表示されます",s.w/2,viewH/2);
+    }
+    ctx.globalAlpha=1;
+    drawTimelineStrip(ctx,0,s.h-stripH,s.w,stripH,videoDur(),
+      currentSyncT,currentRange,hasVideo?video.currentTime:null);
+  }
+
+  function refreshCurSyncUI(){
+    var dur=videoDur();
+    curSyncSliderEl.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
+    if(document.activeElement!==curSyncSliderEl)
+      curSyncSliderEl.value=String(currentSyncT==null?(hasVideo?video.currentTime:0):currentSyncT);
+    curSyncValEl.textContent=currentSyncT==null?
+      "未設定（スライダーか「現在の位置」で設定）":
+      currentSyncT.toFixed(2)+"秒（動画内・保存に引き継がれます）";
+    curSyncValEl.classList.toggle("unset",currentSyncT==null);
+    var off=!hasVideo||!(dur>0);
+    curSyncSliderEl.disabled=off;
+    curSyncDownEl.disabled=off; curSyncUpEl.disabled=off;
+    curSyncNowEl.disabled=off; curSyncLowEl.disabled=off; curSyncKneeEl.disabled=off;
+    curSyncClearEl.disabled=currentSyncT==null;
+  }
+  function applyCurrentSync(v,seek){
+    if(v==null){
+      currentSyncT=null;
+      refreshCurSyncUI();
+      setCurPreviewNow();
+      drawCurPreview();
+      return;
+    }
+    var dur=videoDur();
+    currentSyncT=roundTo(Math.max(0,Math.min(dur>0?dur:v,v)),2);
+    refreshCurSyncUI();
+    if(seek) seekPreviewTo(currentSyncT,"sync");
+    else{
+      curPreviewKind="sync"; curPreviewT=currentSyncT;
+      updateCurBadge(); drawCurPreview();
+    }
+  }
+  function resetCurrentSync(){
+    currentSyncT=null;
+    curPreviewKind="now"; curPreviewT=0; previewStale=false;
+    refreshCurSyncUI();
+    updateCurBadge();
+    drawCurPreview();
+  }
+  function currentPresetT(which){
+    if(detectedCount()<5) return null;
+    var f=extractFeatures(rangeFiltered(currentDataset(),currentRange));
+    if(!f) return null;
+    return which==="low"?f.tLow:kneeFlexPreset(f);
+  }
+  function presetOrWarn(which){
+    var t=currentPresetT(which);
+    if(t==null){
+      curPreviewBadgeEl.textContent="先に「全編を解析」してください（記録が不足しています）";
+      return;
+    }
+    applyCurrentSync(t,true);
+  }
+  curSyncSliderEl.addEventListener("input",function(){
+    applyCurrentSync(parseFloat(curSyncSliderEl.value),true);
+  });
+  curSyncSliderEl.addEventListener("focus",function(){
+    if(hasVideo) seekPreviewTo(currentSyncT==null?video.currentTime:currentSyncT,"sync");
+  });
+  curSyncDownEl.addEventListener("click",function(){
+    applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)-0.01,true);
+  });
+  curSyncUpEl.addEventListener("click",function(){
+    applyCurrentSync((currentSyncT==null?video.currentTime:currentSyncT)+0.01,true);
+  });
+  curSyncNowEl.addEventListener("click",function(){
+    if(hasVideo) applyCurrentSync(video.currentTime,true);
+  });
+  curSyncLowEl.addEventListener("click",function(){ presetOrWarn("low"); });
+  curSyncKneeEl.addEventListener("click",function(){ presetOrWarn("knee"); });
+  curSyncClearEl.addEventListener("click",function(){ applyCurrentSync(null,false); });
+
   function refreshCurRangeUI(){
-    var dur=(isFinite(video.duration)&&video.duration>0)?video.duration:0;
+    var dur=videoDur();
     var max=String(Math.max(0.01,Math.ceil(dur*100)/100));
     curRangeStartEl.max=max; curRangeEndEl.max=max;
     var dragging=document.activeElement===curRangeStartEl||
@@ -2322,37 +2635,167 @@
       "全体"+(dur?"（0.00〜"+dur.toFixed(2)+"秒）":"");
     curRangeValEl.classList.toggle("unset",!currentRange);
     curRangeClearEl.disabled=!currentRange;
+    var off=!hasVideo||!(dur>0);
+    curRangeStartEl.disabled=off; curRangeEndEl.disabled=off;
+    curRangeStartNowEl.disabled=off; curRangeEndNowEl.disabled=off;
   }
-  function applyCurrentRange(start,end){
-    var dur=(isFinite(video.duration)&&video.duration>0)?video.duration:0;
+  function applyCurrentRange(start,end,kind){
+    var dur=videoDur();
     currentRange=(start==null)?null:clampRange(start,end,dur);
     refreshCurRangeUI();
     drawDisp();
+    if((kind==="start"||kind==="end")&&currentRange){
+      seekPreviewTo(kind==="start"?currentRange.start:currentRange.end,kind);
+    }else if(kind==="clear"){
+      setCurPreviewNow();
+      drawCurPreview();
+    }else drawCurPreview();
   }
   function resetCurrentRange(){
     currentRange=null;
     if(curRangeStartEl) refreshCurRangeUI();
   }
   curRangeStartEl.addEventListener("input",function(){
-    var dur=(isFinite(video.duration)&&video.duration>0)?video.duration:0;
-    var end=currentRange?currentRange.end:dur;
-    applyCurrentRange(parseFloat(curRangeStartEl.value),end);
+    var end=currentRange?currentRange.end:videoDur();
+    applyCurrentRange(parseFloat(curRangeStartEl.value),end,"start");
   });
   curRangeEndEl.addEventListener("input",function(){
     var start=currentRange?currentRange.start:0;
-    applyCurrentRange(start,parseFloat(curRangeEndEl.value));
+    applyCurrentRange(start,parseFloat(curRangeEndEl.value),"end");
+  });
+  /* ドラッグ終了時に、丸め・クランプ後の値へスライダーを合わせる */
+  curRangeStartEl.addEventListener("change",refreshCurRangeUI);
+  curRangeEndEl.addEventListener("change",refreshCurRangeUI);
+  curRangeStartEl.addEventListener("focus",function(){
+    if(hasVideo) seekPreviewTo(currentRange?currentRange.start:0,"start");
+  });
+  curRangeEndEl.addEventListener("focus",function(){
+    if(hasVideo) seekPreviewTo(currentRange?currentRange.end:videoDur(),"end");
+  });
+  curRangeStartNowEl.addEventListener("click",function(){
+    if(!hasVideo) return;
+    applyCurrentRange(video.currentTime,currentRange?currentRange.end:videoDur(),"start");
+  });
+  curRangeEndNowEl.addEventListener("click",function(){
+    if(!hasVideo) return;
+    applyCurrentRange(currentRange?currentRange.start:0,video.currentTime,"end");
   });
   curRangeClearEl.addEventListener("click",function(){
-    applyCurrentRange(null,null);
+    applyCurrentRange(null,null,"clear");
   });
+  refreshCurRangeUI();
+  refreshCurSyncUI();
+  updateCurBadge();
+  drawCurPreview();
 
   function fmtSavedAt(ts){
     var d=new Date(ts);
     return (d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+
       (d.getMinutes()<10?"0":"")+d.getMinutes();
   }
+
+  /* ---------- 保存データの骨格プレビュー ----------
+     動画ファイル自体は保存していないので、保存済みランドマーク座標から
+     その時刻（最も近い検出フレーム）の骨格＋重心を描く。旧保存データ
+     （手首・つま先・鼻の座標なし）でも、ある関節だけで描ける。 */
+  var dsPreviewRedraws=[];
+  var POS_CONNECTIONS=[
+    ["shL","shR"],["shL","hipL"],["shR","hipR"],["hipL","hipR"],
+    ["shL","elL"],["shR","elR"],["elL","wrL"],["elR","wrR"],
+    ["hipL","kneeL"],["kneeL","ankL"],["ankL","footL"],
+    ["hipR","kneeR"],["kneeR","ankR"],["ankR","footR"]
+  ];
+  function posSideColor(a,b){
+    if(/L$/.test(a)&&/L$/.test(b)) return "#2fd4f0";
+    if(/R$/.test(a)&&/R$/.test(b)) return "#a6e635";
+    return "#f5f8fa";
+  }
+  function nearestDetectedSample(d,t){
+    var best=null,bd=1e9;
+    d.samples.forEach(function(s){
+      if(s.values&&s.values.pos&&s.values.pos.com){
+        var dd=Math.abs(s.t-t);
+        if(dd<bd){ bd=dd; best=s; }
+      }
+    });
+    return best;
+  }
+  function drawDsPreview(cv,d,t){
+    var s=fitCanvas(cv), ctx=cv.getContext("2d");
+    ctx.setTransform(s.dpr,0,0,s.dpr,0,0);
+    ctx.clearRect(0,0,s.w,s.h);
+    ctx.fillStyle="#07090b"; ctx.fillRect(0,0,s.w,s.h);
+    var stripH=16, viewH=s.h-stripH;
+    ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1;
+    for(var i=1;i<4;i++){
+      ctx.beginPath(); ctx.moveTo(s.w*i/4,0); ctx.lineTo(s.w*i/4,viewH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,viewH*i/4); ctx.lineTo(s.w,viewH*i/4); ctx.stroke();
+    }
+    var sample=nearestDetectedSample(d,t);
+    if(!sample){
+      ctx.fillStyle="#6b7c89";
+      ctx.font="600 13px -apple-system,sans-serif";
+      ctx.textAlign="center";
+      ctx.fillText("骨格データがありません",s.w/2,viewH/2);
+    }else{
+      var pos=sample.values.pos;
+      var aspect=(d.aspect>0)?d.aspect:16/9;
+      var dw=Math.min(s.w,viewH*aspect), dh=dw/aspect;
+      if(dh>viewH){ dh=viewH; dw=dh*aspect; }
+      var dx=(s.w-dw)/2, dy=(viewH-dh)/2;
+      function P(k){ return pos[k]?{x:dx+pos[k][0]*dw,y:dy+pos[k][1]*dh}:null; }
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      POS_CONNECTIONS.forEach(function(c){
+        var a=P(c[0]), b=P(c[1]);
+        if(!a||!b) return;
+        ctx.strokeStyle=posSideColor(c[0],c[1]);
+        ctx.lineWidth=Math.max(2.5,s.w/200);
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      });
+      /* 頭：鼻の座標があればそこ、なければ肩の中点から体幹の向きに推定 */
+      var shL=P("shL"), shR=P("shR"), hipL=P("hipL"), hipR=P("hipR");
+      if(shL&&shR&&hipL&&hipR){
+        var shM={x:(shL.x+shR.x)/2,y:(shL.y+shR.y)/2};
+        var hipM={x:(hipL.x+hipR.x)/2,y:(hipL.y+hipR.y)/2};
+        var nose=P("nose");
+        var head=nose||{x:shM.x+(shM.x-hipM.x)*0.38,y:shM.y+(shM.y-hipM.y)*0.38};
+        var trunkLen=Math.hypot(shM.x-hipM.x,shM.y-hipM.y);
+        ctx.strokeStyle="#f5f8fa"; ctx.lineWidth=Math.max(2,s.w/260);
+        ctx.beginPath();
+        ctx.arc(head.x,head.y,Math.max(6,trunkLen*0.22),0,Math.PI*2);
+        ctx.stroke();
+        if(!nose){
+          ctx.beginPath(); ctx.moveTo(shM.x,shM.y); ctx.lineTo(head.x,head.y); ctx.stroke();
+        }
+      }
+      Object.keys(pos).forEach(function(k){
+        if(k==="com") return;
+        var p=P(k);
+        ctx.fillStyle=posSideColor(k,k);
+        ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=1.2;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,Math.max(3,s.w/170),0,Math.PI*2);
+        ctx.fill(); ctx.stroke();
+      });
+      var com=P("com");
+      if(com){
+        drawComMarker(ctx,com.x,com.y,Math.max(9,s.w/46));
+        ctx.font="700 11px -apple-system,sans-serif";
+        ctx.textAlign="left";
+        ctx.lineWidth=3.5; ctx.strokeStyle="rgba(0,0,0,.7)";
+        ctx.strokeText("重心",com.x+12,com.y-8);
+        ctx.fillStyle="#ffb020";
+        ctx.fillText("重心",com.x+12,com.y-8);
+      }
+    }
+    drawTimelineStrip(ctx,0,s.h-stripH,s.w,stripH,dsDuration(d),
+      syncOf(d),rangeOf(d),t);
+    return sample;
+  }
+
   function renderDsList(){
     dsListEl.innerHTML="";
+    dsPreviewRedraws=[];
     if(!datasets.length){
       var empty=document.createElement("div");
       empty.className="ds-empty";
@@ -2398,6 +2841,30 @@
       top.appendChild(toggle); top.appendChild(del);
       row.appendChild(top);
 
+      /* 骨格プレビュー：スライダー操作中も見えるよう貼り付け表示にする */
+      var pvWrap=document.createElement("div"); pvWrap.className="ds-preview-wrap";
+      var pvBox=document.createElement("div"); pvBox.className="set-preview";
+      var pvCanvas=document.createElement("canvas");
+      pvCanvas.setAttribute("aria-label",d.name+"の設定中の時刻の骨格プレビュー");
+      var pvBadge=document.createElement("div"); pvBadge.className="set-badge";
+      pvBox.appendChild(pvCanvas); pvBox.appendChild(pvBadge);
+      pvWrap.appendChild(pvBox);
+      row.appendChild(pvWrap);
+      var pvState={t:0,kind:"sync",label:null};
+      function showDsPreview(t,kind,label){
+        pvState={t:t,kind:kind,label:label||null};
+        var sample=drawDsPreview(pvCanvas,d,t);
+        var lab=label||KIND_LABEL[kind];
+        pvBadge.textContent=lab+" "+t.toFixed(2)+"秒"+
+          (sample&&Math.abs(sample.t-t)>0.03?"（骨格は"+sample.t.toFixed(2)+"秒）":"");
+        pvBox.className="set-preview kind-"+kind;
+        if(syncBox) syncBox.className="ds-sync"+(kind==="sync"?" adjusting kind-sync":"");
+        if(rangeBox) rangeBox.className="ds-sync"+(kind!=="sync"?" adjusting kind-"+kind:"");
+      }
+      dsPreviewRedraws.push(function(){
+        showDsPreview(pvState.t,pvState.kind,pvState.label);
+      });
+
       /* 同期ポイント設定：スライダー（0.01秒刻み）＋プリセット＋解除 */
       var dur=dsDuration(d);
       /* プリセット候補も有効範囲内だけで拾う */
@@ -2405,7 +2872,7 @@
       var syncBox=document.createElement("div"); syncBox.className="ds-sync";
       var syncHead=document.createElement("div"); syncHead.className="ds-sync-head";
       var slab=document.createElement("span"); slab.className="slab";
-      slab.textContent="同期ポイント";
+      slab.innerHTML='<span class="kind-dot" style="background:var(--cyan)"></span>同期ポイント';
       var sval=document.createElement("span"); sval.className="ds-sync-val";
       syncHead.appendChild(slab); syncHead.appendChild(sval);
       var srow=document.createElement("div"); srow.className="ds-sync-row";
@@ -2413,7 +2880,7 @@
       stepDown.type="button"; stepDown.className="ds-step"; stepDown.textContent="−";
       stepDown.setAttribute("aria-label",d.name+"の同期ポイントを0.01秒前へ");
       var slider=document.createElement("input");
-      slider.type="range"; slider.min="0";
+      slider.type="range"; slider.min="0"; slider.className="kind-sync";
       slider.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
       slider.step="0.01";
       slider.setAttribute("aria-label",d.name+"の同期ポイント（秒）");
@@ -2457,9 +2924,16 @@
         persistDatasets();
         refreshSyncUI();
         scheduleDrawCompare();
+        if(d.syncT!=null) showDsPreview(d.syncT,"sync");
+        else showDsPreview(pvState.t,"sync","同期ポイント未設定・姿勢");
       }
       slider.addEventListener("input",function(){
         applySync(parseFloat(slider.value),true);
+      });
+      slider.addEventListener("focus",function(){
+        var st=syncOf(d);
+        showDsPreview(st==null?parseFloat(slider.value):st,"sync",
+          st==null?"同期ポイント未設定・姿勢":null);
       });
       stepDown.addEventListener("click",function(){
         var cur=syncOf(d);
@@ -2485,19 +2959,19 @@
       rlab.textContent="有効範囲";
       var rval=document.createElement("span"); rval.className="ds-sync-val";
       rangeHead.appendChild(rlab); rangeHead.appendChild(rval);
-      function rangeSlider(label){
+      function rangeSlider(label,kind){
         var r=document.createElement("div"); r.className="ds-sync-row";
         var lab=document.createElement("span"); lab.className="ds-range-lab";
-        lab.textContent=label;
+        lab.innerHTML='<span class="kind-dot" style="background:'+KIND_COLOR[kind]+'"></span>'+label;
         var s=document.createElement("input");
-        s.type="range"; s.min="0";
+        s.type="range"; s.min="0"; s.className="kind-"+kind;
         s.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
         s.step="0.01";
         s.setAttribute("aria-label",d.name+"の有効範囲の"+label+"時刻（秒）");
         r.appendChild(lab); r.appendChild(s);
         return {row:r,slider:s};
       }
-      var rangeStartUI=rangeSlider("開始"), rangeEndUI=rangeSlider("終了");
+      var rangeStartUI=rangeSlider("開始","start"), rangeEndUI=rangeSlider("終了","end");
       var rbtns=document.createElement("div"); rbtns.className="ds-sync-btns";
       var rangeClear=document.createElement("button");
       rangeClear.type="button"; rangeClear.className="ds-sync-clear";
@@ -2521,7 +2995,7 @@
           rangeEndUI.slider.value=String(rg?rg.end:dur);
         rangeClear.disabled=!rg;
       }
-      function applyRange(start,end){
+      function applyRange(start,end,kind){
         if(start==null){ d.rangeStart=null; d.rangeEnd=null; }
         else{
           var rg=clampRange(start,end,dur);
@@ -2537,19 +3011,40 @@
         refreshRangeUI();
         refreshSyncUI();
         scheduleDrawCompare();
+        var rg2=rangeOf(d);
+        if((kind==="start"||kind==="end")&&rg2)
+          showDsPreview(kind==="start"?rg2.start:rg2.end,kind);
+        else if(kind==="clear")
+          showDsPreview(pvState.t,pvState.kind,"有効範囲：全体・姿勢");
       }
       rangeStartUI.slider.addEventListener("input",function(){
         var rg=rangeOf(d);
-        applyRange(parseFloat(rangeStartUI.slider.value),rg?rg.end:dur);
+        applyRange(parseFloat(rangeStartUI.slider.value),rg?rg.end:dur,"start");
       });
       rangeEndUI.slider.addEventListener("input",function(){
         var rg=rangeOf(d);
-        applyRange(rg?rg.start:0,parseFloat(rangeEndUI.slider.value));
+        applyRange(rg?rg.start:0,parseFloat(rangeEndUI.slider.value),"end");
       });
-      rangeClear.addEventListener("click",function(){ applyRange(null,null); });
+      rangeStartUI.slider.addEventListener("change",refreshRangeUI);
+      rangeEndUI.slider.addEventListener("change",refreshRangeUI);
+      rangeStartUI.slider.addEventListener("focus",function(){
+        var rg=rangeOf(d);
+        showDsPreview(rg?rg.start:parseFloat(rangeStartUI.slider.value),"start");
+      });
+      rangeEndUI.slider.addEventListener("focus",function(){
+        var rg=rangeOf(d);
+        showDsPreview(rg?rg.end:parseFloat(rangeEndUI.slider.value),"end");
+      });
+      rangeClear.addEventListener("click",function(){ applyRange(null,null,"clear"); });
       refreshRangeUI();
 
       dsListEl.appendChild(row);
+      /* 初期プレビュー：同期ポイント設定済みならその姿勢、なければ重心最下点 */
+      var st0=syncOf(d), rg0=rangeOf(d);
+      if(st0!=null) showDsPreview(st0,"sync");
+      else if(lowT!=null) showDsPreview(lowT,"sync","同期ポイント未設定・重心最下点");
+      else if(rg0) showDsPreview(rg0.start,"start");
+      else showDsPreview(0,"sync","同期ポイント未設定・姿勢");
     });
   }
 
@@ -2938,6 +3433,14 @@
       if(!seeking&&document.activeElement!==seek) seek.value=video.currentTime;
       $("timeNow").textContent=fmtTime(video.currentTime);
       if(!video.paused&&!analyzing&&performance.now()-lastGraphDraw>120) drawGraph();
+      /* 設定欄のプレビューも再生に追従させる（約15fps） */
+      if(!video.paused&&performance.now()-lastPreviewDraw>66){
+        if(curPreviewKind==="now"){
+          curPreviewT=video.currentTime;
+          updateCurBadge();
+        }
+        drawCurPreview();
+      }
     }
     if(poseReady&&hasVideo&&!analyzing){
       if(forceFrame){ forceFrame=false; sendFrame(true); }
@@ -2949,7 +3452,11 @@
   var resizeTimer=null;
   window.addEventListener("resize",function(){
     clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){ drawOverlay(); drawGraph(); draw3D(); if(typeof drawCompare==="function") drawCompare(); },120);
+    resizeTimer=setTimeout(function(){
+      drawOverlay(); drawGraph(); draw3D(); drawCurPreview();
+      dsPreviewRedraws.forEach(function(f){ f(); });
+      if(typeof drawCompare==="function") drawCompare();
+    },120);
   });
 
   selectMetric(selectedKey);
