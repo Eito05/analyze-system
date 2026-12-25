@@ -195,8 +195,14 @@
   .com-map .map-lab{position:absolute;left:8px;top:6px;font-size:11px;color:var(--faint)}
   .com-ground{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,176,32,.75);display:none}
   .com-ground span{position:absolute;right:8px;top:-19px;font-size:11px;color:var(--orange)}
+  .com-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .com-trail polyline{fill:none;stroke:rgba(255,176,32,.55);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .com-map-empty{
+    position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
+    text-align:center;color:var(--faint);font-size:12.5px;padding:0 16px;pointer-events:none;
+  }
   .com-dot{
-    position:absolute;width:15px;height:15px;border-radius:50%;display:none;
+    position:absolute;width:15px;height:15px;border-radius:50%;display:none;z-index:2;
     background:var(--orange);border:2.5px solid #0a0d10;
     box-shadow:0 0 0 2px var(--orange);transform:translate(-50%,-50%);
   }
@@ -427,18 +433,28 @@
   /* sticky 動画（スクロールで縮小） */
   .stage-sentinel{height:1px;margin-bottom:-1px}
   .stage-sticky{position:sticky;top:8px;z-index:30}
+  /* 縮小時は右上のPiPとして浮かせる。中央の見出し・タイルを隠さず、
+     動画以外の場所は下のコンテンツをそのまま触れる */
+  .stage-sticky.compact{pointer-events:none}
+  .stage-sticky.compact .stage{pointer-events:auto;background:#000}
   .stage{
     width:min(100%,calc(48dvh * var(--ar,1.7778)));
     max-height:none;border:1px solid var(--line);border-radius:var(--radius);
     box-shadow:0 10px 28px rgba(0,0,0,.45);
     transition:width .25s ease;
   }
-  .stage-sticky.compact .stage{width:min(100%,calc(168px * var(--ar,1.7778)))}
+  .stage-sticky.compact .stage{
+    width:min(42vw,calc(140px * var(--ar,1.7778)));
+    margin-left:auto;margin-right:0;
+    border-color:var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.65);
+  }
+  .stage-sticky.compact .stage-badge{left:6px;top:6px;padding:2px 8px;font-size:11px;white-space:nowrap}
+  .stage-sticky.compact .stage-play{right:6px;bottom:6px;width:36px;height:36px}
   .sticky-note{font-size:11.5px;color:var(--faint);text-align:center;margin:6px 0 0}
   .stage-sticky.compact .sticky-note{display:none}
   .stage-badge{
     position:absolute;left:10px;top:10px;background:rgba(8,10,12,.78);border:1px solid var(--line2);
-    border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+    border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
   }
   .stage-badge:empty{display:none}
   .stage-play{
@@ -772,9 +788,11 @@
           <div class="com-stat"><div class="lab">重心 高さ（地面から）</div><div class="val unset" id="comHVal">未設定</div></div>
         </div>
         <div class="com-map" id="comMap" aria-hidden="true">
-          <span class="map-lab">画面内の位置</span>
+          <span class="map-lab">画面内の位置（軌跡つき）</span>
+          <svg class="com-trail" id="comTrail" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="comTrailLine" points="" vector-effect="non-scaling-stroke"></polyline></svg>
           <div class="com-ground" id="comGroundLine"><span>地面（推定）</span></div>
           <div class="com-dot" id="comDot"></div>
+          <span class="com-map-empty" id="comMapEmpty">動画を再生すると、ここに重心マーカーと軌跡が出ます</span>
         </div>
         <div class="heights" aria-label="主要点の高さ">
           <div class="height-item"><div class="lab">重心</div><div class="val" id="hCom">--</div></div>
@@ -1004,6 +1022,7 @@
     requestAnimationFrame(function(){
       if(name==="analyze"){
         drawOverlay(); drawGraph();
+        if(typeof updateComPanel==="function") updateComPanel();
         if(typeof drawCurPreview==="function") drawCurPreview();
         var dd=$("dispDetails");
         if(dd&&dd.open&&typeof drawDisp==="function") drawDisp();
@@ -1042,6 +1061,10 @@
   /* 折りたたみを開いたときにグラフを描き直す（閉じている間は幅0のため） */
   $("dispDetails").addEventListener("toggle",function(){
     if(this.open&&typeof drawDisp==="function") drawDisp();
+  });
+  /* 重心位置を開いた直後にもマーカー・軌跡を描き直す */
+  $("comDetails").addEventListener("toggle",function(){
+    if(this.open&&typeof updateComPanel==="function") updateComPanel();
   });
 
   /* ±ボタン用：タップで1回、長押しで連続実行（連打不要に）。
@@ -1276,29 +1299,50 @@
   function updateComPanel(){
     var dot=$("comDot"), ground=$("comGroundLine");
     if(calib){
-      ground.style.display="";
+      ground.style.display="block";
       ground.style.top=(groundRef()*100)+"%";
     }else ground.style.display="none";
-    if(lastCom){
-      $("comXVal").innerHTML=(lastCom.x*100).toFixed(1)+"<small>%</small>";
-      $("comYVal").innerHTML=(lastCom.y*100).toFixed(1)+"<small>%</small>";
-      dot.style.display="";
-      dot.style.left=(lastCom.x*100)+"%";
-      dot.style.top=(lastCom.y*100)+"%";
+    /* 軌跡：記録済みサンプルの重心位置をつなぐ */
+    var trailPts=[], nearest=null, nearestDt=Infinity;
+    var nowT=(video&&isFinite(video.currentTime))?video.currentTime:0;
+    sortedSamples().forEach(function(sm){
+      if(!sm.values) return;
+      var cx=(sm.values.pos&&sm.values.pos.com)?sm.values.pos.com[0]
+        :(sm.values.comX!=null?sm.values.comX/100:null);
+      var cy=(sm.values.pos&&sm.values.pos.com)?sm.values.pos.com[1]
+        :(sm.values.comY!=null?sm.values.comY/100:null);
+      if(cx==null||cy==null||!isFinite(cx)||!isFinite(cy)) return;
+      trailPts.push((cx*100).toFixed(2)+","+(cy*100).toFixed(2));
+      var dt=Math.abs(sm.t-nowT);
+      if(dt<nearestDt){ nearestDt=dt; nearest={x:cx,y:cy}; }
+    });
+    var trailLine=$("comTrailLine");
+    if(trailLine) trailLine.setAttribute("points",trailPts.join(" "));
+    /* 現在フレームで検出できていなくても（動画終了直後など）、
+       近い記録があればその位置にマーカーを出す */
+    var com=lastCom||(nearestDt<=1?nearest:null);
+    if(com){
+      $("comXVal").innerHTML=(com.x*100).toFixed(1)+"<small>%</small>";
+      $("comYVal").innerHTML=(com.y*100).toFixed(1)+"<small>%</small>";
+      dot.style.display="block";
+      dot.style.left=(com.x*100)+"%";
+      dot.style.top=(com.y*100)+"%";
     }else{
       $("comXVal").textContent="--";
       $("comYVal").textContent="--";
       dot.style.display="none";
     }
+    var emptyEl=$("comMapEmpty");
+    if(emptyEl) emptyEl.style.display=(com||trailPts.length)?"none":"block";
     var hEl=$("comHVal");
     if(!calib){
       hEl.textContent="未設定"; hEl.classList.add("unset");
     }else{
       hEl.classList.remove("unset");
-      hEl.innerHTML=lastCom?fmtCm(heightCmAt(lastCom.y)):"--";
+      hEl.innerHTML=com?fmtCm(heightCmAt(com.y)):"--";
     }
     var lm=lastLandmarks;
-    $("hCom").innerHTML=fmtCm(lastCom?heightCmAt(lastCom.y):null);
+    $("hCom").innerHTML=fmtCm(com?heightCmAt(com.y):null);
     $("hHandL").innerHTML=fmtCm(lm?heightCmAt(lm[LM.lIdx].y):null);
     $("hHandR").innerHTML=fmtCm(lm?heightCmAt(lm[LM.rIdx].y):null);
     $("hFootL").innerHTML=fmtCm(lm?heightCmAt(lm[LM.lFoot].y):null);
@@ -2095,10 +2139,12 @@
   video.addEventListener("pause",function(){
     setPlayIcons('<path d="M7 4.5v15l13-7.5z"/>');
     forceFrame=true;
+    if(typeof updateComPanel==="function") updateComPanel();
     if(typeof drawCurPreview==="function") drawCurPreview();
   });
   video.addEventListener("ended",function(){
     setPlayIcons('<path d="M7 4.5v15l13-7.5z"/>');
+    if(typeof updateComPanel==="function") updateComPanel();
   });
 
   /* fps推定（コマ送り用） */
