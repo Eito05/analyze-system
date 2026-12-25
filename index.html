@@ -54,6 +54,25 @@
   .status-sub{color:var(--sub);font-size:12px}
   .retry{align-self:flex-start;background:none;border:1px solid var(--line2);border-radius:999px;padding:2px 14px;font-size:12.5px;min-height:32px;display:none}
 
+  /* ---------- flow guide ---------- */
+  .guide{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+  .guide-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:640px){.guide-steps{grid-template-columns:repeat(2,1fr)}}
+  .guide-steps li{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--faint);min-width:0}
+  .guide-steps .gnum{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:800}
+  .guide-steps li.current{color:var(--text);border-color:var(--cyan)}
+  .guide-steps li.current .gnum{background:var(--cyan);border-color:var(--cyan);color:#04222b}
+  .guide-steps li.done{color:var(--sub)}
+  .guide-steps li.done .gnum{background:var(--lime);border-color:var(--lime);color:#16240a}
+  .guide-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .guide-msg{flex:1 1 240px;margin:0;font-size:13px;color:var(--sub);line-height:1.65}
+  .guide-jump{flex:none}
+  .next-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;background:#10181e;border:1px solid var(--cyan);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.6}
+  .next-bar span{flex:1 1 220px}
+  .compare-how{color:var(--sub);font-size:13px;line-height:1.75;margin:0 0 12px}
+  .next-video-row{margin-top:10px}
+  .caution-card{margin-top:12px}
+
   /* ---------- layout ---------- */
   .layout{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:960px){
@@ -229,7 +248,7 @@
   .timing-row .before{color:var(--lime);font-weight:700}
   .timing-row .after{color:var(--orange);font-weight:700}
   .timing-row .same{color:var(--cyan);font-weight:700}
-  .compare-card{margin-top:12px}
+  .compare-card{margin-top:12px;scroll-margin-top:12px}
   .save-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
   .save-row input[type=text]{
     flex:1 1 200px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;
@@ -293,6 +312,19 @@
   </div>
   <input type="file" id="fileInput" accept="video/*,.mov,.mp4,.m4v,.webm" hidden>
 
+  <section class="guide" aria-label="使い方の流れ">
+    <ol class="guide-steps" id="guideSteps">
+      <li><span class="gnum">1</span><span>動画を選ぶ</span></li>
+      <li><span class="gnum">2</span><span>全編を解析</span></li>
+      <li><span class="gnum">3</span><span>名前を付けて保存</span></li>
+      <li><span class="gnum">4</span><span>2件以上を比較</span></li>
+    </ol>
+    <div class="guide-foot">
+      <p class="guide-msg" id="guideMsg" role="status">まずクライミング動画を選んでください。比較は、解析結果を2件以上保存すると使えます。</p>
+      <button class="cbtn guide-jump" id="gotoCompare" type="button">保存と比較へ ↓</button>
+    </div>
+  </section>
+
   <div class="layout">
     <div class="col-l">
       <section class="card" aria-label="動画">
@@ -305,6 +337,7 @@
               <li>上のボタンからクライミング動画を選ぶ</li>
               <li>再生すると関節を検出して角度を表示</li>
               <li>「全編を解析」で角度の推移グラフを作成</li>
+              <li>「保存と比較」で結果を保存。2本目も保存すると比較・自動分析ができます</li>
             </ol>
           </div>
           <div class="npose" id="npose">このフレームでは体を検出できませんでした</div>
@@ -335,6 +368,10 @@
           <span class="note" id="analyzeNote">再生しながらでも記録されますが、全編解析するとグラフが一気に埋まります（最大約20fpsでサンプリング）。</span>
         </div>
         <div class="progress" id="progress"><i id="progressBar"></i></div>
+        <div class="next-bar" id="nextBar" style="display:none">
+          <span id="nextBarText"></span>
+          <button class="cbtn primary" id="nextBarBtn" type="button">保存と比較へ進む</button>
+        </div>
       </section>
 
       <section class="card" aria-label="角度の推移">
@@ -476,19 +513,12 @@
           <div class="d3-empty" id="d3Empty">動画を解析すると、推定した3D骨格がここに表示されます。</div>
         </div>
       </section>
-
-      <section class="card caution" aria-label="注意">
-        <p><strong>読み取りの注意</strong></p>
-        <p>壁に張り付いた姿勢では手足が体や壁に隠れて、関節位置の推定が外れることがあります。骨格の重なりが実際の手足と合っているか、まず目で確認してください。</p>
-        <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、沈み込み・伸び上がりの相対的な変化を見るための目安として使ってください。</p>
-        <p>全身が映り、できるだけ真横（または真正面）から撮った動画ほど安定します。複数人が映ると、検出対象が入れ替わることがあります。</p>
-        <p>cm表示は、キャリブレーション写真と動画の撮影条件（カメラ位置・距離・ズーム・向き）が同じ場合の推定です。条件が違うほど誤差が大きくなります。</p>
-      </section>
     </div>
   </div>
 
-  <section class="card compare-card" aria-label="保存と比較">
+  <section class="card compare-card" id="compareCard" aria-label="保存と比較">
     <h2>保存と比較<span class="hint">直近3件まで・この端末内のみ</span></h2>
+    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。</p>
     <div class="save-row">
       <input type="text" id="saveName" maxlength="40" placeholder="保存名（例：1回目・成功した登り）" aria-label="保存名">
       <button class="cbtn primary" id="saveBtn" type="button" disabled>現在の解析を保存</button>
@@ -498,6 +528,9 @@
       保存データはこの端末のブラウザ内にだけ保持され、送信されません。ブラウザの履歴・サイトデータを消すと保存データも消えます。
     </div>
     <div class="save-msg" id="saveMsg" role="status"></div>
+    <div class="next-video-row">
+      <button class="cbtn" id="nextVideoBtn" type="button" style="display:none">2本目の動画を選ぶ</button>
+    </div>
 
     <div class="ds-list" id="dsList"></div>
 
@@ -523,6 +556,14 @@
         <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
       </div>
     </div>
+  </section>
+
+  <section class="card caution caution-card" aria-label="注意">
+    <p><strong>読み取りの注意</strong></p>
+    <p>壁に張り付いた姿勢では手足が体や壁に隠れて、関節位置の推定が外れることがあります。骨格の重なりが実際の手足と合っているか、まず目で確認してください。</p>
+    <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、沈み込み・伸び上がりの相対的な変化を見るための目安として使ってください。</p>
+    <p>全身が映り、できるだけ真横（または真正面）から撮った動画ほど安定します。複数人が映ると、検出対象が入れ替わることがあります。</p>
+    <p>cm表示は、キャリブレーション写真と動画の撮影条件（カメラ位置・距離・ズーム・向き）が同じ場合の推定です。条件が違うほど誤差が大きくなります。</p>
   </section>
 </div>
 
@@ -662,6 +703,7 @@
   var pose=null, poseReady=false, poseFailed=false;
   var busy=false, pendingTime=0, pendingResolve=null;
   var hasVideo=false, analyzing=false, analyzeToken=0;
+  var currentSaved=false;   // 現在の動画の解析を保存済みか（導線ガイド用）
   var samples=new Map();           // centisecond -> {t, values|null}
   var selectedKey="kneeL";
   var lastLandmarks=null, lastWorld=null, lastMetrics=null, lastConf=null, lastCom=null;
@@ -1469,7 +1511,8 @@
     stopAnalyze();
     if(objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl=URL.createObjectURL(file);
-    samples.clear(); lastLandmarks=null; lastWorld=null; lastMetrics=null; lastConf=null; lastCom=null;
+    samples.clear(); currentSaved=false;
+    lastLandmarks=null; lastWorld=null; lastMetrics=null; lastConf=null; lastCom=null;
     lastSentTime=-1; fpsEst=30;
     $("csvBtn").disabled=true; updateSampleNote(); updateTiles(); drawOverlay(); draw3D();
     video.src=objectUrl;
@@ -1647,7 +1690,8 @@
     var ok=arr.filter(function(s){return s.values;}).length;
     setStatus("ok","全編解析が終わりました",
       arr.length+"フレーム記録・検出率 "+(arr.length?Math.round(ok/arr.length*100):0)+"%。" +
-      (ok<arr.length*0.5?"検出率が低めです。全身が映る動画か確認してください。":"グラフのタップで各時刻へ移動できます。"));
+      (ok<arr.length*0.5?"検出率が低めです。全身が映る動画か確認してください。":
+        "グラフのタップで各時刻へ移動できます。比較する場合は「保存と比較」でこの結果を保存してください。"));
     await seekTo(0);
     forceFrame=true;
     drawGraph(); updateStats();
@@ -1944,6 +1988,74 @@
     saveBtn.disabled=detectedCount()<10;
     saveBtn.textContent=detectedCount()<10?
       "現在の解析を保存（記録が不足）":"現在の解析を保存";
+    updateGuide();
+  }
+
+  /* ---------- 導線ガイド（上部ステップ・次の一手） ---------- */
+  var guideMsg=$("guideMsg"), guideLis=document.querySelectorAll("#guideSteps li");
+  var nextBar=$("nextBar"), nextBarText=$("nextBarText"), nextVideoBtn=$("nextVideoBtn");
+  var guideSig="";
+  function scrollToCompare(focusSave){
+    var reduced=window.matchMedia&&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("compareCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+    if(focusSave) setTimeout(function(){ saveNameEl.focus({preventScroll:true}); },reduced?0:450);
+  }
+  $("gotoCompare").addEventListener("click",function(){
+    scrollToCompare(detectedCount()>=10&&!currentSaved);
+  });
+  $("nextBarBtn").addEventListener("click",function(){ scrollToCompare(true); });
+  nextVideoBtn.addEventListener("click",function(){ fileInput.click(); });
+  function updateGuide(){
+    if(!guideMsg) return;
+    var saved=datasets.length;
+    var sel=datasets.filter(function(d){return selectedIds[d.id];}).length;
+    var saveable=detectedCount()>=10&&!currentSaved;
+    var states,msg;
+    if(sel>=2){
+      states=["done","done","done","done"];
+      msg="保存 "+saved+"/3件・比較中 "+sel+"件。比較グラフ・比較表・自動分析を「保存と比較」に表示しています。";
+    }else if(saved>=2){
+      states=["done","done","done","current"];
+      msg="保存 "+saved+"/3件。あとは保存データから2件以上を「比較中」にすると、比較と自動分析が出ます。";
+    }else if(saveable){
+      states=["done","done","current","todo"];
+      msg=saved===1?
+        "保存 1/3件。この解析を保存すると2件そろって比較できます。「保存と比較」で名前を付けて保存してください。":
+        "解析の記録がたまりました。比較するには、まずこの結果を「保存と比較」で保存してください（直近3件まで）。";
+    }else if(hasVideo&&!currentSaved){
+      states=["done","current","todo","todo"];
+      msg=saved===1?
+        "保存 1/3件。あと1件で比較できます。この動画を「全編を解析」して保存してください。":
+        "動画を再生するか「全編を解析」を押してください。記録がたまったら「保存と比較」で保存できます。";
+    }else{
+      states=["current","todo","todo","todo"];
+      msg=saved===1?
+        "保存 1/3件。あと1件で比較できます。「保存と比較」の「2本目の動画を選ぶ」から次の動画を解析・保存してください。":
+        "まずクライミング動画を選んでください。比較は、解析結果を2件以上保存すると使えます。";
+    }
+    var nextText="";
+    if(saveable){
+      nextText=saved===1?
+        "この解析を保存すると、保存データが2件そろって比較・自動分析ができます。":
+        saved>=2?
+        "この解析も保存できます（直近3件まで。4件目を保存すると最も古いものが消えます）。":
+        "比較するには、この解析結果を保存してください。別の動画も同じように保存すると、2件以上で比べられます。";
+    }
+    var sig=states.join(",")+"|"+msg+"|"+nextText+"|"+saved;
+    if(sig===guideSig) return;
+    guideSig=sig;
+    guideLis.forEach(function(li,i){
+      li.className=states[i]==="todo"?"":states[i];
+      li.querySelector(".gnum").textContent=states[i]==="done"?"✓":String(i+1);
+      if(states[i]==="current") li.setAttribute("aria-current","step");
+      else li.removeAttribute("aria-current");
+    });
+    guideMsg.textContent=msg;
+    nextBar.style.display=nextText?"":"none";
+    if(nextText) nextBarText.textContent=nextText;
+    nextVideoBtn.style.display=saved>=1?"":"none";
+    nextVideoBtn.textContent=saved===1?"2本目の動画を選ぶ":"別の動画を選ぶ";
   }
   function roundTo(v,n){ var m=Math.pow(10,n); return Math.round(v*m)/m; }
   function packSamples(arr,maxPoints){
@@ -2023,9 +2135,16 @@
         return;
       }
     }
-    showSaveMsg(evicted.length?
+    currentSaved=true;
+    var selCount=datasets.filter(function(d){return selectedIds[d.id];}).length;
+    var nextHint=selCount>=2?
+      "下に比較グラフ・比較表・自動分析を表示しています。":
+      datasets.length>=2?
+      "保存データから2件以上を「比較中」にすると、下に比較グラフ・比較表・自動分析が出ます。":
+      "あと1件保存すると比較できます。「2本目の動画を選ぶ」から次の動画を解析・保存してください。";
+    showSaveMsg((evicted.length?
       "「"+entry.name+"」を保存しました。直近3件までのため、最も古い「"+evicted[0].name+"」は削除されました。":
-      "「"+entry.name+"」を保存しました（"+datasets.length+"/3件）。",false);
+      "「"+entry.name+"」を保存しました（"+datasets.length+"/3件）。")+nextHint,false);
     renderCompareAll();
   });
 
@@ -2039,7 +2158,7 @@
     if(!datasets.length){
       var empty=document.createElement("div");
       empty.className="ds-empty";
-      empty.textContent="まだ保存データがありません。動画を解析して「現在の解析を保存」を押すと、ここにたまります（直近3件まで）。";
+      empty.textContent="まだ保存データがありません。動画を選んで「全編を解析」し、上の「現在の解析を保存」を押すとここにたまります。2件以上保存すると比較・自動分析が使えます（直近3件まで）。";
       dsListEl.appendChild(empty);
       return;
     }
@@ -2127,7 +2246,11 @@
     var opts={xMax:xMax,unit:unit,emptyEl:$("cmpEmpty"),
       xFmt:cmpAxis==="ratio"?function(t){return Math.round(t)+"%";}:function(t){return fmtTime(t);},
       emptyText:list.length<2?
-        "保存データから2件以上を「比較中」にすると、ここに重ねて表示されます。":
+        (datasets.length===0?
+          "まだ保存データがありません。解析結果を2件以上保存すると、ここに重ねて表示されます。":
+         datasets.length===1?
+          "保存データは1件です。あと1件保存すると、ここに重ねて表示されます。":
+          "保存データから2件以上を「比較中」にすると、ここに重ねて表示されます。"):
         "この項目は表示できるデータがありません（cm項目はキャリブレーション設定時の保存が必要です）。"};
     if(key!=="comSpeed"){
       var mm=metricByKey(key);
@@ -2218,7 +2341,12 @@
     body.innerHTML="";
     if(list.length<2){
       var p=document.createElement("p"); p.className="small-note";
-      p.textContent="保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。外部AIやAPIキーは使わず、この端末内だけで計算します。";
+      p.textContent=(datasets.length===0?
+          "解析結果を2件以上保存して比較対象にすると、数値の差から主な違いを自動で文章化します。":
+         datasets.length===1?
+          "保存データは1件です。あと1件保存して比較対象にすると、数値の差から主な違いを自動で文章化します。":
+          "保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。")+
+        "外部AIやAPIキーは使わず、この端末内だけで計算します。";
       body.appendChild(p);
       return;
     }
@@ -2361,6 +2489,7 @@
   function renderCompareAll(){
     renderDsList();
     drawCompare();
+    updateGuide();
   }
   loadDatasets();
   renderCompareAll();
