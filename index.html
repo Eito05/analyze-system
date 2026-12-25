@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>クライミング動作解析ツール</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --bg:#0a0d10; --panel:#14191e; --panel2:#0e1216; --line:#232b33; --line2:#2d3742;
+    --text:#eef3f6; --sub:#9fb0bc; --faint:#6b7c89;
+    --cyan:#2fd4f0; --lime:#a6e635; --orange:#ffb020; --white:#f5f8fa;
+    --accent:#2fd4f0; --danger:#ff7a6b;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select,input{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:40px}
+  button:disabled{opacity:.38;cursor:default}
+  .wrap{max-width:1220px;margin:0 auto;padding:14px 14px 34px}
+
+  /* ---------- upload / status ---------- */
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:12px}
+  .drop{
+    flex:1 1 320px;display:flex;align-items:center;gap:14px;
+    border:1.5px dashed var(--line2);border-radius:var(--radius);
+    background:var(--panel2);padding:14px 16px;min-height:64px;
+    transition:border-color .15s,background .15s;text-align:left;width:100%;
+  }
+  .drop:hover,.drop.over{border-color:var(--cyan);background:#10181e}
+  .drop .icon{flex:none;width:40px;height:40px;border-radius:12px;background:#16222b;display:grid;place-items:center;color:var(--cyan)}
+  .drop>span:last-child{flex:1;text-align:left;min-width:0}
+  .drop .t1{font-weight:700;font-size:16px}
+  @media(max-width:560px){.card h2 .hint{display:block;margin:2px 0 0}}
+  .drop .t2{color:var(--sub);font-size:12.5px}
+  .statusbox{
+    flex:0 1 340px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:10px 16px;min-height:64px;
+  }
+  .status{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+  .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--orange)}
+  .dot.ok{background:var(--lime)} .dot.err{background:var(--danger)} .dot.busy{background:var(--cyan);animation:pulse 1s infinite alternate}
+  @keyframes pulse{from{opacity:.35}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+  .status-sub{color:var(--sub);font-size:12px}
+  .retry{align-self:flex-start;background:none;border:1px solid var(--line2);border-radius:999px;padding:2px 14px;font-size:12.5px;min-height:32px;display:none}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:960px){
+    .layout{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);align-items:start}
+    .col-r{position:sticky;top:12px}
+  }
+  .col-l,.col-r{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{font-size:17px;margin:0 0 12px;font-weight:700;letter-spacing:.01em}
+  .card h2 .hint{font-size:12px;color:var(--faint);font-weight:400;margin-left:8px}
+
+  /* ---------- video stage ---------- */
+  .stage{
+    position:relative;background:#000;border-radius:12px;overflow:hidden;
+    aspect-ratio:16/9;max-height:72vh;margin:0 auto;width:100%;
+  }
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .stage-empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    color:var(--sub);text-align:center;padding:20px;font-size:14px;
+  }
+  .stage-empty .big{font-size:17px;color:var(--text);font-weight:700}
+  .stage-empty ol{margin:0;padding-left:1.4em;text-align:left;font-size:13.5px;line-height:1.9}
+  .npose{
+    position:absolute;left:10px;bottom:10px;background:rgba(8,10,12,.78);border:1px solid var(--line2);
+    color:var(--orange);font-size:12px;border-radius:999px;padding:3px 12px;display:none;
+  }
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+  .cbtn{
+    background:#1a2129;border:1px solid var(--line2);border-radius:12px;
+    min-width:48px;height:44px;padding:0 14px;font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .cbtn:active{background:#232e39}
+  .cbtn.primary{background:var(--cyan);border-color:var(--cyan);color:#04222b;min-width:58px}
+  .cbtn.primary:disabled{background:#1a2129;border-color:var(--line2);color:var(--faint);opacity:1}
+  .seekrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .seekrow input[type=range]{flex:1;accent-color:var(--cyan);height:36px;margin:0;min-width:0}
+  .time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);white-space:nowrap}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+  .seg button{background:#1a2129;border:none;min-height:44px;padding:0 13px;font-size:13.5px;font-weight:600;color:var(--sub)}
+  .seg button.on{background:#2a3644;color:var(--white)}
+  .analyze-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .analyze-row .note{color:var(--faint);font-size:12px;flex:1 1 200px}
+  .progress{height:8px;background:#1a2129;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+  .progress i{display:block;height:100%;width:0;background:var(--cyan);border-radius:99px;transition:width .15s}
+
+  /* ---------- angle tiles ---------- */
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  @media(max-width:380px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{
+    background:var(--panel2);border:1px solid transparent;border-radius:14px;
+    padding:12px 6px 10px;text-align:center;min-height:88px;width:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .tile .lab{font-size:13px;color:var(--sub);font-weight:600;letter-spacing:.04em}
+  .tile .val{font-size:clamp(26px,6.2vw,36px);font-weight:800;line-height:1.12;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .tile .val small{font-size:.55em;font-weight:700}
+  .tile.left .val{color:var(--cyan)} .tile.right .val{color:var(--lime)} .tile.center .val{color:var(--white)}
+  .tile.center.orange .val{color:var(--orange)}
+  .tile.sel{border-color:var(--line2);box-shadow:inset 0 0 0 1px var(--line2)}
+  .tile.lowconf .val{opacity:.45}
+  .tile .conf{font-size:10.5px;color:var(--orange);min-height:14px}
+  .defnote{color:var(--sub);font-size:12.5px;margin:12px 2px 0;line-height:1.75}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+  /* ---------- graph ---------- */
+  .graph-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .graph-head h2{margin:0;flex:1}
+  select{
+    background:#1a2129;border:1px solid var(--line2);border-radius:12px;
+    min-height:44px;padding:0 12px;font-size:14px;font-weight:600;max-width:100%;
+  }
+  .graphbox{position:relative;background:var(--panel2);border-radius:12px;overflow:hidden}
+  .graphbox canvas{display:block;width:100%;height:210px;touch-action:pan-y;cursor:pointer}
+  .graph-empty{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--faint);font-size:13px;text-align:center;padding:16px;pointer-events:none;
+  }
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+  @media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+  .stat .lab{font-size:11.5px;color:var(--sub);font-weight:600}
+  .stat .val{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+  .graph-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .graph-foot .note{color:var(--faint);font-size:12px;flex:1 1 180px}
+
+  /* ---------- 3d ---------- */
+  .d3-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .d3-head h2{margin:0;flex:1}
+  .d3box{position:relative;background:#07090b;border-radius:12px;overflow:hidden}
+  .d3box canvas{display:block;width:100%;height:330px;touch-action:none;cursor:grab}
+  .d3box canvas:active{cursor:grabbing}
+  .d3-empty{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--faint);font-size:13px;text-align:center;padding:16px;pointer-events:none;
+  }
+
+  /* ---------- center of mass / calibration ---------- */
+  @media(max-width:380px){.tiles .tile:last-child{grid-column:span 2}}
+  .com-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .com-stat{background:var(--panel2);border-radius:14px;padding:12px 6px 10px;text-align:center}
+  .com-stat .lab{font-size:12px;color:var(--sub);font-weight:600}
+  .com-stat .val{font-size:clamp(21px,5.4vw,29px);font-weight:800;color:var(--orange);line-height:1.2;font-variant-numeric:tabular-nums}
+  .com-stat .val small{font-size:.55em;font-weight:700}
+  .com-stat .val.unset{color:var(--faint);font-size:16px;padding:6px 0 5px}
+  .com-map{
+    position:relative;margin:12px auto 0;background:#07090b;border:1px solid var(--line);
+    border-radius:12px;aspect-ratio:16/9;overflow:hidden;
+    background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:25% 25%;
+  }
+  .com-map .map-lab{position:absolute;left:8px;top:6px;font-size:11px;color:var(--faint)}
+  .com-ground{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,176,32,.75);display:none}
+  .com-ground span{position:absolute;right:8px;top:-19px;font-size:11px;color:var(--orange)}
+  .com-dot{
+    position:absolute;width:15px;height:15px;border-radius:50%;display:none;
+    background:var(--orange);border:2.5px solid #0a0d10;
+    box-shadow:0 0 0 2px var(--orange);transform:translate(-50%,-50%);
+  }
+  .heights{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+  .height-item{background:var(--panel2);border-radius:12px;padding:8px 2px;text-align:center}
+  .height-item .lab{font-size:11px;color:var(--sub);font-weight:600}
+  .height-item .val{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--orange)}
+  .height-item .val small{font-size:.68em;font-weight:700}
+  .goto-calib{margin-top:12px;width:100%}
+  .calib-desc{color:var(--sub);font-size:13px;line-height:1.8;margin:0 0 12px}
+  .calib-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .height-field{
+    display:inline-flex;align-items:center;gap:8px;background:var(--panel2);
+    border:1px solid var(--line2);border-radius:12px;padding:0 12px;min-height:44px;
+    font-size:14px;font-weight:600;color:var(--sub);
+  }
+  .height-field input{
+    width:78px;background:#1a2129;border:1px solid var(--line2);border-radius:9px;
+    min-height:38px;padding:0 8px;font-size:16px;font-weight:700;color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+  #calibCanvas{
+    display:none;width:auto;max-width:100%;max-height:440px;margin:12px auto 0;
+    border-radius:12px;background:#000;
+  }
+  .calib-status{font-size:13.5px;font-weight:600;margin:12px 0 0;line-height:1.7}
+  .calib-result{color:var(--sub);font-size:12.5px;line-height:1.85;margin-top:6px;white-space:pre-line}
+  .calib-warn{color:var(--orange);font-size:12.5px;line-height:1.8;margin:6px 0 0}
+  .ground-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--sub);font-weight:600}
+  .ground-row input[type=range]{flex:1;accent-color:var(--orange);height:36px;margin:0;min-width:0}
+  .ground-row .gval{font-variant-numeric:tabular-nums;color:var(--orange);white-space:nowrap;min-width:86px;text-align:right}
+  .calib-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+  .caution{color:var(--sub);font-size:12.5px;line-height:1.85}
+  .caution p{margin:0 0 6px}
+  .caution strong{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <button class="drop" id="dropBtn" type="button">
+      <span class="icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      </span>
+      <span>
+        <span class="t1" id="dropTitle">クライミング動画を選ぶ</span><br>
+        <span class="t2" id="dropSub">タップしてファイルを選択（ドラッグ＆ドロップも可）。動画はこの端末内だけで処理され、送信されません。</span>
+      </span>
+    </button>
+    <div class="statusbox">
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">姿勢推定モデルを準備中…</span></div>
+      <div class="status-sub" id="statusSub">初回はモデル（数MB）をCDNから取得します。</div>
+      <button class="retry" id="retryBtn" type="button">モデルを再読み込み</button>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="video/*,.mov,.mp4,.m4v,.webm" hidden>
+
+  <div class="layout">
+    <div class="col-l">
+      <section class="card" aria-label="動画">
+        <div class="stage" id="stage">
+          <video id="video" playsinline preload="auto"></video>
+          <canvas id="overlay"></canvas>
+          <div class="stage-empty" id="stageEmpty">
+            <div class="big">動画を選ぶと、ここに骨格が重なります</div>
+            <ol>
+              <li>上のボタンからクライミング動画を選ぶ</li>
+              <li>再生すると関節を検出して角度を表示</li>
+              <li>「全編を解析」で角度の推移グラフを作成</li>
+            </ol>
+          </div>
+          <div class="npose" id="npose">このフレームでは体を検出できませんでした</div>
+        </div>
+
+        <div class="seekrow">
+          <span class="time" id="timeNow">0:00.0</span>
+          <input type="range" id="seek" min="0" max="0" step="0.01" value="0" disabled aria-label="再生位置">
+          <span class="time" id="timeDur">0:00.0</span>
+        </div>
+
+        <div class="controls">
+          <button class="cbtn" id="stepBack" type="button" disabled aria-label="1フレーム戻る">‹‹</button>
+          <button class="cbtn primary" id="playBtn" type="button" disabled aria-label="再生・一時停止">
+            <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+          </button>
+          <button class="cbtn" id="stepFwd" type="button" disabled aria-label="1フレーム進む">››</button>
+          <span class="seg" role="group" aria-label="再生速度">
+            <button type="button" data-rate="0.25">0.25×</button>
+            <button type="button" data-rate="0.5">0.5×</button>
+            <button type="button" data-rate="1" class="on">1×</button>
+          </span>
+        </div>
+
+        <div class="analyze-row">
+          <button class="cbtn" id="analyzeBtn" type="button" disabled>全編を解析</button>
+          <button class="cbtn" id="cancelBtn" type="button" style="display:none">解析を止める</button>
+          <span class="note" id="analyzeNote">再生しながらでも記録されますが、全編解析するとグラフが一気に埋まります（最大約20fpsでサンプリング）。</span>
+        </div>
+        <div class="progress" id="progress"><i id="progressBar"></i></div>
+      </section>
+
+      <section class="card" aria-label="角度の推移">
+        <div class="graph-head">
+          <h2>推移グラフ<span class="hint">グラフをタップでその時刻へ移動</span></h2>
+          <select id="metricSelect" aria-label="グラフに表示する項目"></select>
+        </div>
+        <div class="graphbox">
+          <canvas id="graph"></canvas>
+          <div class="graph-empty" id="graphEmpty">まだ記録がありません。動画を再生するか「全編を解析」を押してください。</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="lab">最小</div><div class="val" id="statMin">--</div></div>
+          <div class="stat"><div class="lab">最大</div><div class="val" id="statMax">--</div></div>
+          <div class="stat"><div class="lab">平均</div><div class="val" id="statAvg">--</div></div>
+          <div class="stat"><div class="lab">現在</div><div class="val" id="statNow">--</div></div>
+        </div>
+        <div class="graph-foot">
+          <button class="cbtn" id="csvBtn" type="button" disabled>CSVを書き出す</button>
+          <span class="note" id="sampleNote"></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-r">
+      <section class="card" aria-label="関節角度と重心">
+        <h2>関節角度・重心<span class="hint">タイルをタップでグラフに表示</span></h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="defnote">
+          角度は関節の内角です（<strong style="color:var(--text)">まっすぐ＝180°</strong>、曲がるほど小さくなります）。
+          体幹前傾は鉛直からの傾き（＋は画面右方向）。
+          重心xは画面幅、重心yは画面高さに対する推定重心の位置です（yは上端が0%）。
+          重心高さ・手先高さは、キャリブレーション設定後に地面からの推定値（cm）を表示します。
+          「見えにくい」と出た関節は、推定の信頼度が低めです。
+        </p>
+        <div class="legend">
+          <span><i style="background:var(--cyan)"></i>左側</span>
+          <span><i style="background:var(--lime)"></i>右側</span>
+          <span><i style="background:var(--orange)"></i>重心（推定）</span>
+        </div>
+      </section>
+
+      <section class="card" aria-label="重心位置">
+        <h2>重心位置<span class="hint">動画上のオレンジのマーカー</span></h2>
+        <div class="com-grid">
+          <div class="com-stat"><div class="lab">重心 x（画面幅）</div><div class="val" id="comXVal">--</div></div>
+          <div class="com-stat"><div class="lab">重心 y（上端から）</div><div class="val" id="comYVal">--</div></div>
+          <div class="com-stat"><div class="lab">重心 高さ（地面から）</div><div class="val unset" id="comHVal">未設定</div></div>
+        </div>
+        <div class="com-map" id="comMap" aria-hidden="true">
+          <span class="map-lab">画面内の位置</span>
+          <div class="com-ground" id="comGroundLine"><span>地面（推定）</span></div>
+          <div class="com-dot" id="comDot"></div>
+        </div>
+        <div class="heights" aria-label="主要点の高さ">
+          <div class="height-item"><div class="lab">重心</div><div class="val" id="hCom">--</div></div>
+          <div class="height-item"><div class="lab">左手先</div><div class="val" id="hHandL">--</div></div>
+          <div class="height-item"><div class="lab">右手先</div><div class="val" id="hHandR">--</div></div>
+          <div class="height-item"><div class="lab">左足先</div><div class="val" id="hFootL">--</div></div>
+          <div class="height-item"><div class="lab">右足先</div><div class="val" id="hFootR">--</div></div>
+        </div>
+        <p class="defnote">
+          重心は体の分節質量比から推定しています。高さはキャリブレーションで求めた地面ラインを基準にした推定値で、手先は人差し指、足先はつま先の推定位置です。
+        </p>
+        <button class="cbtn goto-calib" id="gotoCalib" type="button">キャリブレーションを設定する（任意）</button>
+      </section>
+
+      <section class="card" id="calibCard" aria-label="キャリブレーション">
+        <h2>キャリブレーション<span class="hint">任意・高さをcmで推定</span></h2>
+        <p class="calib-desc">
+          壁前に立った全身写真と身長から、画面の高さが壁面で何cmに当たるかを推定します。
+          設定しなくても、角度と重心x・yはそのまま使えます。
+        </p>
+        <div class="calib-controls">
+          <button class="cbtn" id="calibPhotoBtn" type="button">全身写真を選ぶ</button>
+          <label class="height-field">身長
+            <input id="heightInput" type="number" inputmode="decimal" min="80" max="250" step="0.1" placeholder="170" aria-label="身長（センチメートル）">
+            cm
+          </label>
+        </div>
+        <input type="file" id="calibFile" accept="image/*" hidden>
+        <canvas id="calibCanvas" aria-label="キャリブレーション写真と推定骨格"></canvas>
+        <p class="calib-status" id="calibStatus">未設定です。全身写真と身長を入れると計測できます。</p>
+        <div class="calib-result" id="calibResult"></div>
+        <p class="calib-warn" id="calibWarn"></p>
+        <div class="ground-row" id="groundRow" style="display:none">
+          <span>地面ライン微調整</span>
+          <input type="range" id="groundAdjust" min="-5" max="5" step="0.1" value="0" aria-label="地面ラインの微調整（画面高さに対するパーセント）">
+          <span class="gval" id="groundAdjustVal">0.0%</span>
+        </div>
+        <div class="calib-actions">
+          <button class="cbtn primary" id="calibMeasureBtn" type="button" disabled>この写真で計測する</button>
+          <button class="cbtn" id="calibClearBtn" type="button" style="display:none">設定を解除</button>
+        </div>
+        <p class="defnote">
+          前提は、写真と動画でカメラの位置・距離・ズーム・向きが同じことです。条件が違うとcm表示に誤差が出るので、あくまで目安として使ってください。
+          写真はこの端末内だけで処理され、送信されません。設定はこの画面を開いている間だけ有効です。
+        </p>
+      </section>
+
+      <section class="card" aria-label="3D骨格">
+        <div class="d3-head">
+          <h2>3D骨格<span class="hint">ドラッグで回転</span></h2>
+          <span class="seg" role="group" aria-label="視点">
+            <button type="button" data-view="front">正面</button>
+            <button type="button" data-view="diag" class="on">斜め</button>
+            <button type="button" data-view="side">側面</button>
+          </span>
+        </div>
+        <div class="d3box">
+          <canvas id="d3"></canvas>
+          <div class="d3-empty" id="d3Empty">動画を解析すると、推定した3D骨格がここに表示されます。</div>
+        </div>
+      </section>
+
+      <section class="card caution" aria-label="注意">
+        <p><strong>読み取りの注意</strong></p>
+        <p>壁に張り付いた姿勢では手足が体や壁に隠れて、関節位置の推定が外れることがあります。骨格の重なりが実際の手足と合っているか、まず目で確認してください。</p>
+        <p>角度は撮影方向へ投影された2次元の値です。カメラに対して斜めの動きは実際より小さく／大きく出ます。研究レベルの計測値ではなく、同じ撮影条件でのフォーム比較や、沈み込み・伸び上がりの相対的な変化を見るための目安として使ってください。</p>
+        <p>全身が映り、できるだけ真横（または真正面）から撮った動画ほど安定します。複数人が映ると、検出対象が入れ替わることがあります。</p>
+        <p>cm表示は、キャリブレーション写真と動画の撮影条件（カメラ位置・距離・ズーム・向き）が同じ場合の推定です。条件が違うほど誤差が大きくなります。</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var video=$("video"), stage=$("stage"), overlay=$("overlay"), octx=overlay.getContext("2d");
+  var fileInput=$("fileInput"), dropBtn=$("dropBtn");
+  var statusDot=$("statusDot"), statusText=$("statusText"), statusSub=$("statusSub"), retryBtn=$("retryBtn");
+  var playBtn=$("playBtn"), playIcon=$("playIcon"), seek=$("seek");
+  var analyzeBtn=$("analyzeBtn"), cancelBtn=$("cancelBtn"), progress=$("progress"), progressBar=$("progressBar");
+  var graph=$("graph"), gctx=graph.getContext("2d");
+  var d3=$("d3"), dctx=d3.getContext("2d");
+
+  /* ---------- landmark indices (MediaPipe Pose 33点) ---------- */
+  var LM={nose:0,lSh:11,rSh:12,lEl:13,rEl:14,lWr:15,rWr:16,lHip:23,rHip:24,
+          lKnee:25,rKnee:26,lAnk:27,rAnk:28,lHeel:29,rHeel:30,lFoot:31,rFoot:32,
+          lIdx:19,rIdx:20};
+
+  function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+  function angleAt(lm,a,b,c,W,H){
+    var ax=(lm[a].x-lm[b].x)*W, ay=(lm[a].y-lm[b].y)*H;
+    var cx=(lm[c].x-lm[b].x)*W, cy=(lm[c].y-lm[b].y)*H;
+    var na=Math.hypot(ax,ay), nc=Math.hypot(cx,cy);
+    if(na<1e-6||nc<1e-6) return null;
+    var cos=(ax*cx+ay*cy)/(na*nc);
+    cos=Math.max(-1,Math.min(1,cos));
+    return Math.acos(cos)*180/Math.PI;
+  }
+  function vis(lm,idxs){
+    var m=1; for(var i=0;i<idxs.length;i++){ var v=lm[idxs[i]].visibility; if(typeof v==="number") m=Math.min(m,v); }
+    return m;
+  }
+  /* 重心推定: de Leva の分節質量比による加重平均 */
+  function centerOfMass(lm){
+    var segs=[
+      [0.0694, lm[LM.nose]],
+      [0.4346, mid(mid(lm[LM.lSh],lm[LM.rSh]), mid(lm[LM.lHip],lm[LM.rHip]))],
+      [0.0271, mid(lm[LM.lSh],lm[LM.lEl])],[0.0271, mid(lm[LM.rSh],lm[LM.rEl])],
+      [0.0162, mid(lm[LM.lEl],lm[LM.lWr])],[0.0162, mid(lm[LM.rEl],lm[LM.rWr])],
+      [0.0061, mid(lm[LM.lWr],lm[LM.lIdx])],[0.0061, mid(lm[LM.rWr],lm[LM.rIdx])],
+      [0.1416, mid(lm[LM.lHip],lm[LM.lKnee])],[0.1416, mid(lm[LM.rHip],lm[LM.rKnee])],
+      [0.0433, mid(lm[LM.lKnee],lm[LM.lAnk])],[0.0433, mid(lm[LM.rKnee],lm[LM.rAnk])],
+      [0.0137, mid(lm[LM.lAnk],lm[LM.lFoot])],[0.0137, mid(lm[LM.rAnk],lm[LM.rFoot])]
+    ];
+    var x=0,y=0,w=0;
+    segs.forEach(function(s){ x+=s[0]*s[1].x; y+=s[0]*s[1].y; w+=s[0]; });
+    return {x:x/w, y:y/w};
+  }
+
+  var METRICS=[
+    {key:"shL", label:"肩 左",   side:"left",   unit:"°", color:"#2fd4f0", tri:[LM.lEl,LM.lSh,LM.lHip]},
+    {key:"shR", label:"肩 右",   side:"right",  unit:"°", color:"#a6e635", tri:[LM.rEl,LM.rSh,LM.rHip]},
+    {key:"trunk",label:"体幹 前傾",side:"center",unit:"°", color:"#f5f8fa", special:"trunk"},
+    {key:"elL", label:"肘 左",   side:"left",   unit:"°", color:"#2fd4f0", tri:[LM.lSh,LM.lEl,LM.lWr]},
+    {key:"elR", label:"肘 右",   side:"right",  unit:"°", color:"#a6e635", tri:[LM.rSh,LM.rEl,LM.rWr]},
+    {key:"comX",label:"重心 x",  side:"center orange",unit:"%",color:"#ffb020",special:"comX"},
+    {key:"hipL",label:"股関節 左",side:"left",  unit:"°", color:"#2fd4f0", tri:[LM.lSh,LM.lHip,LM.lKnee]},
+    {key:"hipR",label:"股関節 右",side:"right", unit:"°", color:"#a6e635", tri:[LM.rSh,LM.rHip,LM.rKnee]},
+    {key:"comY",label:"重心 y",  side:"center orange",unit:"%",color:"#ffb020",special:"comY"},
+    {key:"kneeL",label:"膝 左",  side:"left",   unit:"°", color:"#2fd4f0", tri:[LM.lHip,LM.lKnee,LM.lAnk]},
+    {key:"kneeR",label:"膝 右",  side:"right",  unit:"°", color:"#a6e635", tri:[LM.rHip,LM.rKnee,LM.rAnk]},
+    {key:"comH",label:"重心 高さ",side:"center orange",unit:"cm",color:"#ffb020",special:"comH"},
+    {key:"ankL",label:"足首 左", side:"left",   unit:"°", color:"#2fd4f0", tri:[LM.lKnee,LM.lAnk,LM.lFoot]},
+    {key:"ankR",label:"足首 右", side:"right",  unit:"°", color:"#a6e635", tri:[LM.rKnee,LM.rAnk,LM.rFoot]},
+    {key:"handH",label:"手先 高さ",side:"center orange",unit:"cm",color:"#ffb020",special:"handH"}
+  ];
+  function metricByKey(k){ for(var i=0;i<METRICS.length;i++) if(METRICS[i].key===k) return METRICS[i]; return METRICS[0]; }
+
+  /* キャリブレーション（任意）。calib=null の間はcm表示なしで従来通り使える。
+     cmPerUnitY = 画面高さ全体（正規化y=1）が壁面で何cmに当たるかの推定値。
+     groundY = 写真で求めた地面ラインの正規化y（上端0）。 */
+  var calib=null, groundAdjust=0;
+  function groundRef(){ return calib?calib.groundY+groundAdjust:0; }
+  function heightCmAt(yFrac){
+    if(!calib||yFrac==null||!isFinite(yFrac)) return null;
+    return (groundRef()-yFrac)*calib.cmPerUnitY;
+  }
+  /* cm系の項目は、記録済みサンプルにも後から設定したキャリブレーションを
+     反映できるよう、保存した正規化y（comY / handY）から都度換算する */
+  function valueOf(values,key){
+    if(!values) return null;
+    if(key==="comH")  return values.comY==null?null:heightCmAt(values.comY/100);
+    if(key==="handH") return values.handY==null?null:heightCmAt(values.handY/100);
+    return values[key]==null?null:values[key];
+  }
+
+  function computeMetrics(lm,W,H){
+    var out={}, conf={};
+    var com=centerOfMass(lm);
+    var handSide=lm[LM.lIdx].y<=lm[LM.rIdx].y?LM.lIdx:LM.rIdx;
+    out.handY=lm[handSide].y*100;   /* 高い方の手先（グラフ・CSVの手先高さ用） */
+    METRICS.forEach(function(m){
+      if(m.tri){
+        out[m.key]=angleAt(lm,m.tri[0],m.tri[1],m.tri[2],W,H);
+        conf[m.key]=vis(lm,m.tri);
+      }else if(m.special==="trunk"){
+        var sh=mid(lm[LM.lSh],lm[LM.rSh]), hp=mid(lm[LM.lHip],lm[LM.rHip]);
+        var vx=(sh.x-hp.x)*W, vy=(sh.y-hp.y)*H;
+        out[m.key]=Math.atan2(vx,-vy)*180/Math.PI;
+        conf[m.key]=vis(lm,[LM.lSh,LM.rSh,LM.lHip,LM.rHip]);
+      }else if(m.special==="comX"){
+        out[m.key]=com.x*100;
+        conf[m.key]=vis(lm,[LM.lSh,LM.rSh,LM.lHip,LM.rHip]);
+      }else if(m.special==="comY"){
+        out[m.key]=com.y*100;
+        conf[m.key]=vis(lm,[LM.lSh,LM.rSh,LM.lHip,LM.rHip]);
+      }else if(m.special==="comH"){
+        conf[m.key]=vis(lm,[LM.lSh,LM.rSh,LM.lHip,LM.rHip]);
+      }else if(m.special==="handH"){
+        conf[m.key]=vis(lm,[handSide]);
+      }
+    });
+    out.comH=valueOf(out,"comH");
+    out.handH=valueOf(out,"handH");
+    return {values:out, conf:conf};
+  }
+
+  /* ---------- state ---------- */
+  var pose=null, poseReady=false, poseFailed=false;
+  var busy=false, pendingTime=0, pendingResolve=null;
+  var hasVideo=false, analyzing=false, analyzeToken=0;
+  var samples=new Map();           // centisecond -> {t, values|null}
+  var selectedKey="kneeL";
+  var lastLandmarks=null, lastWorld=null, lastMetrics=null, lastConf=null, lastCom=null;
+  var lastSentTime=-1, forceFrame=false, fpsEst=30, lastGraphDraw=0;
+  var yaw=-0.6, pitch=0.12;
+
+  function setStatus(kind,text,sub){
+    statusDot.className="dot"+(kind?" "+kind:"");
+    statusText.textContent=text;
+    if(sub!=null) statusSub.textContent=sub;
+    retryBtn.style.display=(kind==="err")?"":"none";
+  }
+  function fmtTime(t){
+    if(!isFinite(t)||t<0) t=0;
+    var m=Math.floor(t/60), s=t-m*60;
+    return m+":"+(s<10?"0":"")+s.toFixed(1);
+  }
+  function fmtVal(m,v){
+    if(v==null||!isFinite(v)) return "--";
+    return Math.round(v)+"<small>"+m.unit+"</small>";
+  }
+
+  /* ---------- tiles ---------- */
+  var tilesEl=$("tiles"), tileEls={};
+  METRICS.forEach(function(m){
+    var b=document.createElement("button");
+    b.type="button"; b.className="tile "+m.side; b.dataset.key=m.key;
+    b.setAttribute("aria-label",m.label+"をグラフに表示");
+    b.innerHTML='<span class="lab">'+m.label+'</span><span class="val">--</span><span class="conf"></span>';
+    b.addEventListener("click",function(){ selectMetric(m.key); });
+    tilesEl.appendChild(b);
+    tileEls[m.key]={root:b,val:b.querySelector(".val"),conf:b.querySelector(".conf")};
+  });
+  var metricSelect=$("metricSelect");
+  METRICS.forEach(function(m){
+    var o=document.createElement("option"); o.value=m.key; o.textContent=m.label;
+    metricSelect.appendChild(o);
+  });
+  metricSelect.value=selectedKey;
+  metricSelect.addEventListener("change",function(){ selectMetric(metricSelect.value); });
+
+  function selectMetric(key){
+    selectedKey=key; metricSelect.value=key;
+    METRICS.forEach(function(m){ tileEls[m.key].root.classList.toggle("sel",m.key===key); });
+    drawGraph(); updateStats();
+  }
+  function updateTiles(){
+    METRICS.forEach(function(m){
+      var t=tileEls[m.key];
+      var v=valueOf(lastMetrics,m.key);
+      t.val.innerHTML=fmtVal(m,v);
+      var low=lastConf&&lastConf[m.key]<0.5&&v!=null;
+      t.root.classList.toggle("lowconf",!!low);
+      t.conf.textContent=low?"見えにくい":((m.unit==="cm"&&!calib)?"未設定":"");
+    });
+    var m=metricByKey(selectedKey);
+    $("statNow").innerHTML=fmtVal(m,valueOf(lastMetrics,selectedKey));
+    updateComPanel();
+  }
+
+  /* ---------- 重心位置パネル ---------- */
+  function fmtCm(v){
+    return v==null?"--":v.toFixed(1)+"<small>cm</small>";
+  }
+  function updateComPanel(){
+    var dot=$("comDot"), ground=$("comGroundLine");
+    if(calib){
+      ground.style.display="";
+      ground.style.top=(groundRef()*100)+"%";
+    }else ground.style.display="none";
+    if(lastCom){
+      $("comXVal").innerHTML=(lastCom.x*100).toFixed(1)+"<small>%</small>";
+      $("comYVal").innerHTML=(lastCom.y*100).toFixed(1)+"<small>%</small>";
+      dot.style.display="";
+      dot.style.left=(lastCom.x*100)+"%";
+      dot.style.top=(lastCom.y*100)+"%";
+    }else{
+      $("comXVal").textContent="--";
+      $("comYVal").textContent="--";
+      dot.style.display="none";
+    }
+    var hEl=$("comHVal");
+    if(!calib){
+      hEl.textContent="未設定"; hEl.classList.add("unset");
+    }else{
+      hEl.classList.remove("unset");
+      hEl.innerHTML=lastCom?fmtCm(heightCmAt(lastCom.y)):"--";
+    }
+    var lm=lastLandmarks;
+    $("hCom").innerHTML=fmtCm(lastCom?heightCmAt(lastCom.y):null);
+    $("hHandL").innerHTML=fmtCm(lm?heightCmAt(lm[LM.lIdx].y):null);
+    $("hHandR").innerHTML=fmtCm(lm?heightCmAt(lm[LM.rIdx].y):null);
+    $("hFootL").innerHTML=fmtCm(lm?heightCmAt(lm[LM.lFoot].y):null);
+    $("hFootR").innerHTML=fmtCm(lm?heightCmAt(lm[LM.rFoot].y):null);
+    $("gotoCalib").textContent=calib?
+      "キャリブレーションを設定し直す":"キャリブレーションを設定する（任意）";
+  }
+
+  /* ---------- pose model ---------- */
+  function initPose(){
+    if(typeof Pose==="undefined"){
+      poseFailed=true;
+      setStatus("err","姿勢推定ライブラリを読み込めませんでした","ネットワーク接続を確認して再読み込みしてください。");
+      return;
+    }
+    poseFailed=false; poseReady=false;
+    setStatus("busy","姿勢推定モデルを準備中…","初回はモデル（数MB）をCDNから取得します。");
+    try{
+      pose=new Pose({locateFile:function(file){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+file;
+      }});
+      pose.setOptions({
+        modelComplexity:1,
+        smoothLandmarks:true,
+        enableSegmentation:false,
+        minDetectionConfidence:0.5,
+        minTrackingConfidence:0.5
+      });
+      pose.onResults(onResults);
+      var p=pose.initialize?pose.initialize():Promise.resolve();
+      Promise.resolve(p).then(function(){
+        poseReady=true;
+        setStatus("ok", hasVideo?"解析できます":"モデル準備完了",
+          hasVideo?"再生するか「全編を解析」を押してください。":"クライミング動画を選んでください。");
+        forceFrame=true;
+      }).catch(function(err){
+        poseFailed=true;
+        setStatus("err","モデルの読み込みに失敗しました","通信環境を確認して、再読み込みを試してください。"+(err&&err.message?"（"+err.message+"）":""));
+      });
+    }catch(err){
+      poseFailed=true;
+      setStatus("err","モデルの初期化に失敗しました",String(err&&err.message||err));
+    }
+  }
+  retryBtn.addEventListener("click",function(){
+    if(typeof Pose==="undefined"){
+      var s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js";
+      s.crossOrigin="anonymous";
+      s.onload=initPose;
+      s.onerror=function(){ setStatus("err","ライブラリを読み込めませんでした","ネットワーク接続を確認してください。"); };
+      document.head.appendChild(s);
+    }else initPose();
+  });
+
+  function sendFrame(force){
+    if(!pose||!poseReady||busy||!hasVideo) return Promise.resolve(false);
+    if(video.readyState<2||video.seeking) return Promise.resolve(false);
+    if(!force&&Math.abs(video.currentTime-lastSentTime)<0.001) return Promise.resolve(false);
+    busy=true;
+    pendingTime=video.currentTime;
+    lastSentTime=pendingTime;
+    var done=new Promise(function(res){ pendingResolve=res; });
+    var timeout=setTimeout(function(){
+      if(pendingResolve){ var r=pendingResolve; pendingResolve=null; busy=false; r(false); }
+    },8000);
+    Promise.resolve(pose.send({image:video})).then(function(){
+      clearTimeout(timeout);
+      /* onResults が先に解決する。来なかった場合の保険 */
+      setTimeout(function(){
+        if(pendingResolve){ var r=pendingResolve; pendingResolve=null; busy=false; r(false); }
+      },50);
+    }).catch(function(err){
+      clearTimeout(timeout);
+      busy=false;
+      if(pendingResolve){ var r=pendingResolve; pendingResolve=null; r(false); }
+      setStatus("err","解析でエラーが起きました",String(err&&err.message||err));
+    });
+    return done;
+  }
+
+  function onResults(results){
+    var t=pendingTime;
+    busy=false;
+    if(pendingResolve){ var r=pendingResolve; pendingResolve=null; r(true); }
+    var lm=results&&results.poseLandmarks;
+    if(lm&&lm.length>=33){
+      lastLandmarks=lm;
+      lastWorld=(results.poseWorldLandmarks&&results.poseWorldLandmarks.length>=33)?results.poseWorldLandmarks:null;
+      var cm=computeMetrics(lm,video.videoWidth||16,video.videoHeight||9);
+      lastMetrics=cm.values; lastConf=cm.conf;
+      lastCom=centerOfMass(lm);
+      $("npose").style.display="none";
+      recordSample(t,cm.values);
+    }else{
+      lastLandmarks=null; lastWorld=null; lastMetrics=null; lastConf=null; lastCom=null;
+      if(hasVideo) $("npose").style.display="";
+      recordSample(t,null);
+    }
+    drawOverlay(); updateTiles(); draw3D();
+    if(!analyzing) drawGraph();
+  }
+
+  function recordSample(t,values){
+    if(!isFinite(t)) return;
+    samples.set(Math.round(t*100),{t:t,values:values});
+    $("csvBtn").disabled=samples.size===0;
+    updateSampleNote();
+  }
+  function sortedSamples(){
+    return Array.from(samples.values()).sort(function(a,b){return a.t-b.t;});
+  }
+  function updateSampleNote(){
+    var arr=sortedSamples();
+    if(!arr.length){ $("sampleNote").textContent=""; return; }
+    var ok=arr.filter(function(s){return s.values;}).length;
+    $("sampleNote").textContent="記録 "+arr.length+" フレーム（検出率 "+Math.round(ok/arr.length*100)+"%）";
+  }
+
+  /* ---------- overlay drawing ---------- */
+  var CONNECTIONS=[
+    [LM.lSh,LM.rSh],[LM.lSh,LM.lHip],[LM.rSh,LM.rHip],[LM.lHip,LM.rHip],
+    [LM.lSh,LM.lEl],[LM.lEl,LM.lWr],[LM.rSh,LM.rEl],[LM.rEl,LM.rWr],
+    [LM.lHip,LM.lKnee],[LM.lKnee,LM.lAnk],[LM.lAnk,LM.lHeel],[LM.lHeel,LM.lFoot],[LM.lAnk,LM.lFoot],
+    [LM.rHip,LM.rKnee],[LM.rKnee,LM.rAnk],[LM.rAnk,LM.rHeel],[LM.rHeel,LM.rFoot],[LM.rAnk,LM.rFoot],
+    [LM.nose,LM.lSh],[LM.nose,LM.rSh]
+  ];
+  function sideColor(a,b){
+    var left=[LM.lSh,LM.lEl,LM.lWr,LM.lHip,LM.lKnee,LM.lAnk,LM.lHeel,LM.lFoot];
+    var right=[LM.rSh,LM.rEl,LM.rWr,LM.rHip,LM.rKnee,LM.rAnk,LM.rHeel,LM.rFoot];
+    if(left.indexOf(a)>=0&&left.indexOf(b)>=0) return "#2fd4f0";
+    if(right.indexOf(a)>=0&&right.indexOf(b)>=0) return "#a6e635";
+    return "#f5f8fa";
+  }
+  function fitCanvas(cv){
+    var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    var w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+    if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+    return {w:r.width,h:r.height,dpr:dpr};
+  }
+  function drawOverlay(){
+    var s=fitCanvas(overlay);
+    octx.setTransform(s.dpr,0,0,s.dpr,0,0);
+    octx.clearRect(0,0,s.w,s.h);
+    if(!lastLandmarks) return;
+    var lm=lastLandmarks;
+    octx.lineCap="round"; octx.lineJoin="round";
+    CONNECTIONS.forEach(function(c){
+      var a=lm[c[0]], b=lm[c[1]];
+      var v=Math.min(a.visibility==null?1:a.visibility,b.visibility==null?1:b.visibility);
+      octx.globalAlpha=v<0.5?0.35:0.95;
+      octx.strokeStyle=sideColor(c[0],c[1]);
+      octx.lineWidth=Math.max(2.5,s.w/220);
+      octx.shadowColor="rgba(0,0,0,.55)"; octx.shadowBlur=4;
+      octx.beginPath();
+      octx.moveTo(a.x*s.w,a.y*s.h); octx.lineTo(b.x*s.w,b.y*s.h); octx.stroke();
+    });
+    octx.shadowBlur=0;
+    var joints=[LM.nose,LM.lSh,LM.rSh,LM.lEl,LM.rEl,LM.lWr,LM.rWr,LM.lHip,LM.rHip,
+                LM.lKnee,LM.rKnee,LM.lAnk,LM.rAnk,LM.lFoot,LM.rFoot];
+    joints.forEach(function(i){
+      var p=lm[i], v=p.visibility==null?1:p.visibility;
+      octx.globalAlpha=v<0.5?0.4:1;
+      octx.fillStyle=sideColor(i,i)==="#f5f8fa"?"#ffffff":sideColor(i,i);
+      octx.strokeStyle="rgba(0,0,0,.6)"; octx.lineWidth=1.5;
+      octx.beginPath();
+      octx.arc(p.x*s.w,p.y*s.h,Math.max(3.5,s.w/160),0,Math.PI*2);
+      octx.fill(); octx.stroke();
+    });
+    if(calib){
+      var gy=groundRef()*s.h;
+      octx.globalAlpha=0.85; octx.strokeStyle="#ffb020"; octx.lineWidth=1.6;
+      octx.setLineDash([7,6]);
+      octx.beginPath(); octx.moveTo(0,gy); octx.lineTo(s.w,gy); octx.stroke();
+      if(lastCom){
+        octx.beginPath();
+        octx.moveTo(lastCom.x*s.w,lastCom.y*s.h);
+        octx.lineTo(lastCom.x*s.w,gy);
+        octx.stroke();
+      }
+      octx.setLineDash([]);
+      octx.font="700 12px -apple-system,sans-serif";
+      octx.textAlign="left";
+      octx.lineWidth=3.5; octx.strokeStyle="rgba(0,0,0,.65)";
+      octx.strokeText("地面（推定）",10,gy-7);
+      octx.fillStyle="#ffb020";
+      octx.fillText("地面（推定）",10,gy-7);
+    }
+    if(lastCom){
+      var cx=lastCom.x*s.w, cy=lastCom.y*s.h, r=Math.max(9,s.w/55);
+      octx.globalAlpha=1; octx.strokeStyle="#ffb020"; octx.lineWidth=2.2;
+      octx.beginPath(); octx.arc(cx,cy,r*0.55,0,Math.PI*2); octx.stroke();
+      octx.beginPath();
+      octx.moveTo(cx-r,cy); octx.lineTo(cx-r*0.35,cy);
+      octx.moveTo(cx+r*0.35,cy); octx.lineTo(cx+r,cy);
+      octx.moveTo(cx,cy-r); octx.lineTo(cx,cy-r*0.35);
+      octx.moveTo(cx,cy+r*0.35); octx.lineTo(cx,cy+r);
+      octx.stroke();
+      if(calib){
+        var hCm=heightCmAt(lastCom.y);
+        if(hCm!=null){
+          var label="重心 "+Math.round(hCm)+"cm";
+          octx.font="800 13.5px -apple-system,sans-serif";
+          var tw=octx.measureText(label).width;
+          var lx=Math.min(s.w-tw-8,cx+r+6), ly=Math.max(16,cy-6);
+          octx.textAlign="left";
+          octx.lineWidth=4; octx.strokeStyle="rgba(0,0,0,.7)";
+          octx.strokeText(label,lx,ly);
+          octx.fillStyle="#ffb020";
+          octx.fillText(label,lx,ly);
+        }
+      }
+    }
+    octx.globalAlpha=1;
+  }
+
+  /* ---------- 3D skeleton ---------- */
+  function draw3D(){
+    var s=fitCanvas(d3);
+    dctx.setTransform(s.dpr,0,0,s.dpr,0,0);
+    dctx.clearRect(0,0,s.w,s.h);
+    $("d3Empty").style.display=lastWorld?"none":"";
+    if(!lastWorld) return;
+    var pts=lastWorld;
+    var cy=Math.cos(yaw), sy=Math.sin(yaw), cx=Math.cos(pitch), sx=Math.sin(pitch);
+    function proj(p){
+      var x=p.x, y=p.y, z=p.z||0;
+      var x1=x*cy+z*sy, z1=-x*sy+z*cy;
+      var y2=y*cx-z1*sx, z2=y*sx+z1*cx;
+      return {x:x1,y:y2,z:z2};
+    }
+    var projected=pts.map(proj);
+    var minY=1e9,maxY=-1e9,minX=1e9,maxX=-1e9;
+    projected.forEach(function(p){
+      minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);
+      minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);
+    });
+    var scale=Math.min((s.h-56)/Math.max(0.2,maxY-minY),(s.w-56)/Math.max(0.2,maxX-minX));
+    var ox=s.w/2-(minX+maxX)/2*scale, oy=s.h/2-(minY+maxY)/2*scale;
+    function scr(p){ return {x:ox+p.x*scale,y:oy+p.y*scale,z:p.z}; }
+    /* ground-ish grid */
+    dctx.strokeStyle="rgba(255,255,255,.06)"; dctx.lineWidth=1;
+    for(var gx=-3;gx<=3;gx++){
+      dctx.beginPath(); dctx.moveTo(s.w/2+gx*44,s.h-26); dctx.lineTo(s.w/2+gx*70,s.h-6); dctx.stroke();
+    }
+    var lines=CONNECTIONS.map(function(c){
+      return {a:scr(projected[c[0]]),b:scr(projected[c[1]]),c:sideColor(c[0],c[1])};
+    }).sort(function(p,q){ return (q.a.z+q.b.z)-(p.a.z+p.b.z); });
+    dctx.lineCap="round";
+    lines.forEach(function(L){
+      dctx.strokeStyle=L.c; dctx.lineWidth=4; dctx.globalAlpha=0.95;
+      dctx.beginPath(); dctx.moveTo(L.a.x,L.a.y); dctx.lineTo(L.b.x,L.b.y); dctx.stroke();
+    });
+    [LM.nose,LM.lSh,LM.rSh,LM.lEl,LM.rEl,LM.lWr,LM.rWr,LM.lHip,LM.rHip,
+     LM.lKnee,LM.rKnee,LM.lAnk,LM.rAnk,LM.lFoot,LM.rFoot].forEach(function(i){
+      var p=scr(projected[i]);
+      dctx.globalAlpha=1;
+      dctx.fillStyle=sideColor(i,i);
+      dctx.beginPath(); dctx.arc(p.x,p.y,4.5,0,Math.PI*2); dctx.fill();
+    });
+    dctx.globalAlpha=1;
+  }
+  var dragging=false,lastPX=0,lastPY=0;
+  d3.addEventListener("pointerdown",function(e){
+    dragging=true; lastPX=e.clientX; lastPY=e.clientY;
+    d3.setPointerCapture(e.pointerId);
+  });
+  d3.addEventListener("pointermove",function(e){
+    if(!dragging) return;
+    yaw+=(e.clientX-lastPX)*0.012;
+    pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-lastPY)*0.012));
+    lastPX=e.clientX; lastPY=e.clientY;
+    document.querySelectorAll("[data-view]").forEach(function(b){b.classList.remove("on");});
+    draw3D();
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    d3.addEventListener(ev,function(){ dragging=false; });
+  });
+  document.querySelectorAll("[data-view]").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll("[data-view]").forEach(function(x){x.classList.toggle("on",x===b);});
+      if(b.dataset.view==="front"){ yaw=0; pitch=0; }
+      if(b.dataset.view==="diag"){ yaw=-0.6; pitch=0.12; }
+      if(b.dataset.view==="side"){ yaw=Math.PI/2; pitch=0; }
+      draw3D();
+    });
+  });
+
+  /* ---------- graph ---------- */
+  function graphGeom(){
+    var s=fitCanvas(graph);
+    return {s:s,left:44,right:s.w-12,top:14,bottom:s.h-30};
+  }
+  function drawGraph(){
+    var g=graphGeom(), s=g.s;
+    gctx.setTransform(s.dpr,0,0,s.dpr,0,0);
+    gctx.clearRect(0,0,s.w,s.h);
+    var arr=sortedSamples();
+    var m=metricByKey(selectedKey);
+    var vals=arr.map(function(x){return valueOf(x.values,selectedKey);})
+                .filter(function(v){return v!=null;});
+    $("graphEmpty").style.display=vals.length?"none":"";
+    if(!vals.length){
+      $("graphEmpty").textContent=(m.unit==="cm"&&!calib)?
+        "キャリブレーション（任意）を設定すると、cm単位で表示されます。":
+        "まだ記録がありません。動画を再生するか「全編を解析」を押してください。";
+    }
+    var dur=(hasVideo&&isFinite(video.duration)&&video.duration>0)?video.duration:
+            (arr.length?arr[arr.length-1].t:1);
+    var lo,hi;
+    if(vals.length){
+      lo=Math.min.apply(null,vals); hi=Math.max.apply(null,vals);
+      if(m.unit==="°"&&selectedKey!=="trunk"){ lo=0; hi=180; }
+      else if(selectedKey==="comY"){ lo=0; hi=100; }
+      else{
+        var pad=Math.max(5,(hi-lo)*0.15); lo-=pad; hi+=pad;
+        if(selectedKey==="comX"){ lo=Math.max(0,Math.min(lo,40)); hi=Math.min(100,Math.max(hi,60)); }
+        if(m.unit==="cm"&&Math.min.apply(null,vals)>=0) lo=0;
+      }
+    }else{ lo=0; hi=180; }
+    function X(t){ return g.left+(g.right-g.left)*(dur>0?t/dur:0); }
+    function Y(v){ return g.bottom-(g.bottom-g.top)*((v-lo)/(hi-lo)); }
+    gctx.font="11px -apple-system,sans-serif";
+    gctx.strokeStyle="rgba(255,255,255,.08)"; gctx.fillStyle="#7d8f9c"; gctx.lineWidth=1;
+    for(var i=0;i<=3;i++){
+      var v=lo+(hi-lo)*i/3, y=Y(v);
+      gctx.beginPath(); gctx.moveTo(g.left,y); gctx.lineTo(g.right,y); gctx.stroke();
+      gctx.textAlign="right"; gctx.fillText(Math.round(v)+m.unit,g.left-6,y+4);
+    }
+    gctx.textAlign="left";  gctx.fillText("0:00",g.left,g.bottom+18);
+    gctx.textAlign="right"; gctx.fillText(fmtTime(dur),g.right,g.bottom+18);
+    if(vals.length){
+      gctx.strokeStyle=m.color; gctx.lineWidth=2.2; gctx.lineJoin="round"; gctx.lineCap="round";
+      var pen=false;
+      gctx.beginPath();
+      arr.forEach(function(x){
+        var v=valueOf(x.values,selectedKey);
+        if(v==null){ pen=false; return; }
+        if(!pen){ gctx.moveTo(X(x.t),Y(v)); pen=true; }
+        else gctx.lineTo(X(x.t),Y(v));
+      });
+      gctx.stroke();
+    }
+    if(hasVideo&&dur>0){
+      var px=X(Math.min(video.currentTime,dur));
+      gctx.strokeStyle="rgba(245,248,250,.75)"; gctx.lineWidth=1.4;
+      gctx.beginPath(); gctx.moveTo(px,g.top); gctx.lineTo(px,g.bottom); gctx.stroke();
+      var cur=valueOf(lastMetrics,selectedKey);
+      if(cur!=null){
+        gctx.fillStyle="#fff";
+        gctx.beginPath(); gctx.arc(px,Y(cur),4,0,Math.PI*2); gctx.fill();
+        gctx.strokeStyle=m.color; gctx.lineWidth=2; gctx.stroke();
+      }
+    }
+    lastGraphDraw=performance.now();
+  }
+  function updateStats(){
+    var m=metricByKey(selectedKey);
+    var vals=sortedSamples().map(function(x){return valueOf(x.values,selectedKey);})
+                            .filter(function(v){return v!=null;});
+    if(!vals.length){
+      $("statMin").textContent="--"; $("statMax").textContent="--"; $("statAvg").textContent="--";
+    }else{
+      var sum=vals.reduce(function(a,b){return a+b;},0);
+      $("statMin").innerHTML=fmtVal(m,Math.min.apply(null,vals));
+      $("statMax").innerHTML=fmtVal(m,Math.max.apply(null,vals));
+      $("statAvg").innerHTML=fmtVal(m,sum/vals.length);
+    }
+    $("statNow").innerHTML=fmtVal(m,valueOf(lastMetrics,selectedKey));
+  }
+  function graphSeek(e){
+    if(!hasVideo||!isFinite(video.duration)||video.duration<=0) return;
+    var r=graph.getBoundingClientRect();
+    var g=graphGeom();
+    var x=(e.clientX-r.left);
+    var ratio=(x-g.left)/(g.right-g.left);
+    ratio=Math.max(0,Math.min(1,ratio));
+    video.currentTime=ratio*video.duration;
+  }
+  var graphDrag=false;
+  graph.addEventListener("pointerdown",function(e){ graphDrag=true; graphSeek(e); });
+  graph.addEventListener("pointermove",function(e){ if(graphDrag) graphSeek(e); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    graph.addEventListener(ev,function(){ graphDrag=false; });
+  });
+
+  /* ---------- CSV ---------- */
+  $("csvBtn").addEventListener("click",function(){
+    var arr=sortedSamples();
+    if(!arr.length) return;
+    var head=["時刻(秒)"].concat(METRICS.map(function(m){
+      return m.label.replace(/\s+/g,"")+"("+m.unit+")";
+    }));
+    var lines=[head.join(",")];
+    arr.forEach(function(x){
+      var row=[x.t.toFixed(3)];
+      METRICS.forEach(function(m){
+        var v=valueOf(x.values,m.key);
+        row.push(v==null?"":v.toFixed(1));
+      });
+      lines.push(row.join(","));
+    });
+    var blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="climbing-angles.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+  });
+
+  /* ---------- キャリブレーション（任意） ---------- */
+  var calibPhotoBtn=$("calibPhotoBtn"), calibFile=$("calibFile"), heightInput=$("heightInput");
+  var calibMeasureBtn=$("calibMeasureBtn"), calibClearBtn=$("calibClearBtn");
+  var calibStatus=$("calibStatus"), calibResult=$("calibResult"), calibWarn=$("calibWarn");
+  var calibCanvas=$("calibCanvas"), cctx=calibCanvas.getContext("2d");
+  var groundRow=$("groundRow"), groundSlider=$("groundAdjust"), groundVal=$("groundAdjustVal");
+  var calibImage=null, calibPhotoUrl=null, calibLandmarks=null, calibWarnings=[];
+  var photoSeq=0, calibBusy=false;
+  var calibPose=null, calibPoseReady=false, calibResolve=null, calibReject=null;
+
+  function validHeight(){
+    var v=parseFloat(heightInput.value);
+    return (isFinite(v)&&v>=80&&v<=250)?v:null;
+  }
+  function refreshDerived(){
+    updateTiles(); drawOverlay(); drawGraph(); updateStats();
+  }
+  function updateCalibUI(){
+    calibPhotoBtn.textContent=calibImage?"別の写真を選ぶ":"全身写真を選ぶ";
+    calibPhotoBtn.disabled=calibBusy;
+    heightInput.disabled=calibBusy;
+    calibMeasureBtn.disabled=calibBusy||!calibImage||validHeight()==null;
+    calibMeasureBtn.textContent=
+      (calib&&calib.photoSeq===photoSeq)?"計測し直す":"この写真で計測する";
+    calibClearBtn.style.display=(calib||calibImage)?"":"none";
+    calibClearBtn.disabled=calibBusy;
+    calibClearBtn.textContent=calib?"設定を解除":"写真を消す";
+    groundRow.style.display=calib?"":"none";
+    var adj=groundAdjust*100;
+    groundVal.textContent=(adj>0?"+":"")+adj.toFixed(1)+"%"+
+      (adj>0.05?"（下へ）":adj<-0.05?"（上へ）":"");
+    if(calib){
+      calibResult.textContent=
+        (calib.photoSeq===photoSeq?"設定中":"現在の設定（前の写真）")+
+        "：身長 "+calib.heightCm.toFixed(1)+"cm ≒ 画面高さの "+(calib.span*100).toFixed(1)+"%\n"+
+        "画面高さ1% ≒ "+(calib.cmPerUnitY/100).toFixed(2)+"cm ／ 画面全体の高さ（壁面）≒ "+
+          Math.round(calib.cmPerUnitY)+"cm\n"+
+        "地面ライン：画面上端から "+(groundRef()*100).toFixed(1)+"% の位置\n"+
+        "解析済みのグラフ・CSVにもcm表示が反映されます。";
+      calibWarn.textContent=calibWarnings.length?
+        "注意："+calibWarnings.join(" "):"";
+    }else{
+      calibResult.textContent="";
+      calibWarn.textContent="";
+    }
+  }
+  function drawCalibPreview(){
+    if(!calibImage){ calibCanvas.style.display="none"; return; }
+    var iw=calibImage.naturalWidth, ih=calibImage.naturalHeight;
+    var scale=Math.min(1,1100/Math.max(iw,ih));
+    var w=Math.max(2,Math.round(iw*scale)), h=Math.max(2,Math.round(ih*scale));
+    if(calibCanvas.width!==w||calibCanvas.height!==h){
+      calibCanvas.width=w; calibCanvas.height=h;
+    }
+    calibCanvas.style.display="block";
+    cctx.clearRect(0,0,w,h);
+    cctx.drawImage(calibImage,0,0,w,h);
+    var lm=calibLandmarks;
+    if(lm){
+      cctx.lineCap="round"; cctx.lineJoin="round";
+      CONNECTIONS.forEach(function(c){
+        var a=lm[c[0]], b=lm[c[1]];
+        var v=Math.min(a.visibility==null?1:a.visibility,b.visibility==null?1:b.visibility);
+        cctx.globalAlpha=v<0.5?0.35:0.95;
+        cctx.strokeStyle=sideColor(c[0],c[1]);
+        cctx.lineWidth=Math.max(2.5,w/220);
+        cctx.shadowColor="rgba(0,0,0,.55)"; cctx.shadowBlur=4;
+        cctx.beginPath();
+        cctx.moveTo(a.x*w,a.y*h); cctx.lineTo(b.x*w,b.y*h); cctx.stroke();
+      });
+      cctx.shadowBlur=0;
+      [LM.nose,LM.lSh,LM.rSh,LM.lEl,LM.rEl,LM.lWr,LM.rWr,LM.lHip,LM.rHip,
+       LM.lKnee,LM.rKnee,LM.lAnk,LM.rAnk,LM.lFoot,LM.rFoot].forEach(function(i){
+        var p=lm[i], v=p.visibility==null?1:p.visibility;
+        cctx.globalAlpha=v<0.5?0.4:1;
+        cctx.fillStyle=sideColor(i,i);
+        cctx.strokeStyle="rgba(0,0,0,.6)"; cctx.lineWidth=1.5;
+        cctx.beginPath();
+        cctx.arc(p.x*w,p.y*h,Math.max(3.5,w/160),0,Math.PI*2);
+        cctx.fill(); cctx.stroke();
+      });
+      cctx.globalAlpha=1;
+    }
+    if(calib&&calib.photoSeq===photoSeq&&lm){
+      var fs=Math.max(13,Math.round(w*0.032));
+      var headY=calib.headTopY*h, groundY=calib.groundY*h;
+      cctx.strokeStyle="#ffb020"; cctx.lineWidth=2; cctx.setLineDash([8,6]);
+      cctx.beginPath(); cctx.moveTo(0,headY); cctx.lineTo(w,headY); cctx.stroke();
+      cctx.beginPath(); cctx.moveTo(0,groundY); cctx.lineTo(w,groundY); cctx.stroke();
+      cctx.setLineDash([]);
+      cctx.font="700 "+fs+"px -apple-system,sans-serif";
+      cctx.textAlign="right"; cctx.lineWidth=4; cctx.strokeStyle="rgba(0,0,0,.7)";
+      cctx.strokeText("頭頂（推定）",w-10,headY-8);
+      cctx.fillStyle="#ffb020"; cctx.fillText("頭頂（推定）",w-10,headY-8);
+      cctx.strokeText("地面",w-10,groundY-8);
+      cctx.fillText("地面",w-10,groundY-8);
+      var minX=1;
+      [LM.lSh,LM.rSh,LM.lHip,LM.rHip,LM.lKnee,LM.rKnee,LM.lAnk,LM.rAnk].forEach(function(i){
+        minX=Math.min(minX,lm[i].x);
+      });
+      var bx=Math.max(16,(minX-0.05)*w);
+      cctx.strokeStyle="#ffb020"; cctx.lineWidth=2.5;
+      cctx.beginPath();
+      cctx.moveTo(bx,headY); cctx.lineTo(bx,groundY);
+      cctx.moveTo(bx-8,headY); cctx.lineTo(bx+8,headY);
+      cctx.moveTo(bx-8,groundY); cctx.lineTo(bx+8,groundY);
+      cctx.stroke();
+      cctx.font="800 "+fs+"px -apple-system,sans-serif";
+      cctx.textAlign="left"; cctx.lineWidth=4; cctx.strokeStyle="rgba(0,0,0,.7)";
+      var lab=calib.heightCm.toFixed(calib.heightCm%1?1:0)+"cm";
+      cctx.strokeText(lab,bx+12,(headY+groundY)/2);
+      cctx.fillStyle="#ffb020"; cctx.fillText(lab,bx+12,(headY+groundY)/2);
+    }
+  }
+  function applyCalibration(lm,keepAdjust,successText){
+    var height=validHeight();
+    if(height==null||!calibImage) return false;
+    var W=calibImage.naturalWidth, H=calibImage.naturalHeight;
+    var shMid=mid(lm[LM.lSh],lm[LM.rSh]);
+    var hipMid=mid(lm[LM.lHip],lm[LM.rHip]);
+    var groundY=Math.max(lm[LM.lHeel].y,lm[LM.rHeel].y,lm[LM.lFoot].y,lm[LM.rFoot].y);
+    /* 頭頂はランドマークにないため、鼻と肩の中点の間隔から推定する
+       （鼻〜肩 ≒ 身長の約10.7%、頭頂〜鼻 ≒ 約7.5% という体格比による） */
+    var headTopY=lm[LM.nose].y-0.70*(shMid.y-lm[LM.nose].y);
+    var span=groundY-headTopY;
+    calibLandmarks=lm;
+    if(!(span>=0.15&&span<=1.02)){
+      calibStatus.textContent=
+        "頭頂から足までの長さをうまく測れませんでした（画面高さの"+
+        Math.round(span*100)+"%）。全身が収まった写真で試してください。"+
+        (calib?"前の設定はそのまま有効です。":"");
+      drawCalibPreview(); updateCalibUI();
+      return false;
+    }
+    var warnings=[];
+    if(vis(lm,[LM.nose,LM.lSh,LM.rSh,LM.lHeel,LM.rHeel])<0.5)
+      warnings.push("一部の関節が見えにくく、推定が不安定かもしれません。");
+    var kneeMin=Math.min(
+      angleAt(lm,LM.lHip,LM.lKnee,LM.lAnk,W,H)||180,
+      angleAt(lm,LM.rHip,LM.rKnee,LM.rAnk,W,H)||180);
+    var hipMin=Math.min(
+      angleAt(lm,LM.lSh,LM.lHip,LM.lKnee,W,H)||180,
+      angleAt(lm,LM.rSh,LM.rHip,LM.rKnee,W,H)||180);
+    if(kneeMin<160||hipMin<160)
+      warnings.push("膝や股関節が曲がって見えるため誤差が出やすくなります。まっすぐ立った写真がおすすめです。");
+    if(span<0.45)
+      warnings.push("写真の中で体が小さめです。全身が大きく写るほど安定します。");
+    if(headTopY<0.015||groundY>0.99)
+      warnings.push("頭や足が画面端に近く、切れていると誤差が出ます。");
+    if(Math.abs(shMid.x-hipMid.x)>0.08)
+      warnings.push("体が横に傾いて見えます。まっすぐ立った写真がおすすめです。");
+    calib={
+      heightCm:height, span:span, cmPerUnitY:height/span,
+      groundY:groundY, headTopY:headTopY, photoSeq:photoSeq
+    };
+    if(!keepAdjust){ groundAdjust=0; groundSlider.value="0"; }
+    calibWarnings=warnings;
+    calibStatus.textContent=successText||
+      "キャリブレーションを設定しました。動画の重心・手先・足先の高さがcmで表示されます。";
+    drawCalibPreview(); updateCalibUI(); refreshDerived();
+    return true;
+  }
+  function ensureCalibPose(){
+    if(calibPoseReady) return Promise.resolve();
+    if(typeof Pose==="undefined")
+      return Promise.reject(new Error("姿勢推定ライブラリを読み込めていません"));
+    if(!calibPose){
+      calibPose=new Pose({locateFile:function(file){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+file;
+      }});
+      calibPose.setOptions({
+        modelComplexity:1, smoothLandmarks:false, enableSegmentation:false,
+        minDetectionConfidence:0.5, minTrackingConfidence:0.5
+      });
+      calibPose.onResults(function(results){
+        if(!calibResolve) return;
+        var r=calibResolve; calibResolve=null; calibReject=null;
+        var lm=results&&results.poseLandmarks;
+        r(lm&&lm.length>=33?lm:null);
+      });
+    }
+    var init=calibPose.initialize?calibPose.initialize():Promise.resolve();
+    return Promise.race([
+      Promise.resolve(init),
+      new Promise(function(_,rej){
+        setTimeout(function(){ rej(new Error("モデルの準備がタイムアウトしました")); },25000);
+      })
+    ]).then(function(){ calibPoseReady=true; })
+      .catch(function(err){ calibPose=null; calibPoseReady=false; throw err; });
+  }
+  function sendCalibImage(){
+    return new Promise(function(resolve,reject){
+      var timer=setTimeout(function(){
+        calibResolve=null; calibReject=null;
+        reject(new Error("写真の解析がタイムアウトしました"));
+      },25000);
+      calibResolve=function(lm){ clearTimeout(timer); resolve(lm); };
+      calibReject=function(err){ clearTimeout(timer); reject(err); };
+      Promise.resolve(calibPose.send({image:calibImage})).catch(function(err){
+        if(calibReject){ var rj=calibReject; calibResolve=null; calibReject=null; rj(err); }
+      });
+    });
+  }
+  function loadCalibPhoto(file){
+    if(!file) return;
+    if(file.type&&file.type.indexOf("image")!==0&&
+       !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)){
+      calibStatus.textContent="画像ファイルを選んでください。";
+      return;
+    }
+    var url=URL.createObjectURL(file);
+    var img=new Image();
+    img.onload=function(){
+      if(calibPhotoUrl) URL.revokeObjectURL(calibPhotoUrl);
+      calibPhotoUrl=url; calibImage=img; calibLandmarks=null;
+      photoSeq++;
+      drawCalibPreview(); updateCalibUI();
+      calibStatus.textContent=validHeight()==null?
+        "写真を読み込みました。身長を入力して「この写真で計測する」を押してください。":
+        "写真を読み込みました。「この写真で計測する」を押してください。";
+      if(calib) calibStatus.textContent+="（計測するまでは前の設定が有効です）";
+    };
+    img.onerror=function(){
+      URL.revokeObjectURL(url);
+      calibStatus.textContent=
+        "この写真を読み込めませんでした。JPEGやPNG形式で試してください。";
+    };
+    img.src=url;
+  }
+  calibPhotoBtn.addEventListener("click",function(){ calibFile.click(); });
+  calibFile.addEventListener("change",function(){
+    if(calibFile.files&&calibFile.files[0]) loadCalibPhoto(calibFile.files[0]);
+    calibFile.value="";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    calibPhotoBtn.addEventListener(ev,function(e){ e.preventDefault(); });
+  });
+  calibPhotoBtn.addEventListener("drop",function(e){
+    e.preventDefault();
+    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f) loadCalibPhoto(f);
+  });
+  heightInput.addEventListener("input",function(){
+    updateCalibUI();
+    if(calib&&calib.photoSeq===photoSeq&&calibLandmarks&&validHeight()!=null){
+      applyCalibration(calibLandmarks,true,
+        "身長を変更したので、スケールを再計算しました。");
+    }
+  });
+  calibMeasureBtn.addEventListener("click",function(){
+    if(calibBusy||!calibImage||validHeight()==null) return;
+    calibBusy=true; updateCalibUI();
+    calibStatus.textContent=
+      "写真から姿勢を推定しています…（初回はモデルの準備に少し時間がかかります）";
+    ensureCalibPose()
+      .then(sendCalibImage)
+      .then(function(lm){
+        if(!lm){
+          calibLandmarks=null; drawCalibPreview();
+          calibStatus.textContent=
+            "写真から体を検出できませんでした。全身が写り、明るい場所で壁前に立った写真で試してください。"+
+            (calib?"前の設定はそのまま有効です。":"");
+          return;
+        }
+        applyCalibration(lm,false);
+      })
+      .catch(function(err){
+        calibStatus.textContent=
+          "計測に失敗しました。通信環境を確認して、もう一度試してください。"+
+          (err&&err.message?"（"+err.message+"）":"");
+      })
+      .then(function(){ calibBusy=false; updateCalibUI(); });
+  });
+  calibClearBtn.addEventListener("click",function(){
+    calib=null; calibLandmarks=null; calibWarnings=[];
+    calibImage=null; photoSeq++;
+    if(calibPhotoUrl){ URL.revokeObjectURL(calibPhotoUrl); calibPhotoUrl=null; }
+    groundAdjust=0; groundSlider.value="0";
+    drawCalibPreview(); updateCalibUI(); refreshDerived();
+    calibStatus.textContent=
+      "設定を解除しました。角度と重心x・yはそのまま使えます。";
+  });
+  groundSlider.addEventListener("input",function(){
+    groundAdjust=parseFloat(groundSlider.value)/100;
+    updateCalibUI(); refreshDerived();
+  });
+  $("gotoCalib").addEventListener("click",function(){
+    var reduced=window.matchMedia&&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("calibCard").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+    setTimeout(function(){ calibPhotoBtn.focus({preventScroll:true}); },reduced?0:450);
+  });
+  updateCalibUI();
+
+  /* ---------- video loading ---------- */
+  var objectUrl=null;
+  function loadFile(file){
+    if(!file) return;
+    if(file.type&&file.type.indexOf("video")!==0&&!/\.(mov|mp4|m4v|webm)$/i.test(file.name)){
+      setStatus("err","動画ファイルを選んでください","対応形式は mp4 / mov / webm などです。");
+      return;
+    }
+    stopAnalyze();
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl=URL.createObjectURL(file);
+    samples.clear(); lastLandmarks=null; lastWorld=null; lastMetrics=null; lastConf=null; lastCom=null;
+    lastSentTime=-1; fpsEst=30;
+    $("csvBtn").disabled=true; updateSampleNote(); updateTiles(); drawOverlay(); draw3D();
+    video.src=objectUrl;
+    hasVideo=true;
+    $("stageEmpty").style.display="none";
+    $("dropTitle").textContent=file.name;
+    $("dropSub").textContent="別の動画に変える場合はここをタップ。動画はこの端末内だけで処理されます。";
+    playBtn.disabled=false; $("stepBack").disabled=false; $("stepFwd").disabled=false;
+    seek.disabled=false; analyzeBtn.disabled=false;
+    setStatus(poseReady?"ok":"busy",
+      poseReady?"動画を読み込みました":"モデル準備中…",
+      poseReady?"再生するか「全編を解析」を押してください。":"準備が終わり次第、自動で解析を始めます。");
+    video.load();
+  }
+  dropBtn.addEventListener("click",function(){ fileInput.click(); });
+  fileInput.addEventListener("change",function(){
+    if(fileInput.files&&fileInput.files[0]) loadFile(fileInput.files[0]);
+    fileInput.value="";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    dropBtn.addEventListener(ev,function(e){ e.preventDefault(); dropBtn.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    dropBtn.addEventListener(ev,function(e){ e.preventDefault(); dropBtn.classList.remove("over"); });
+  });
+  dropBtn.addEventListener("drop",function(e){
+    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f) loadFile(f);
+  });
+
+  video.addEventListener("loadedmetadata",function(){
+    if(video.videoWidth&&video.videoHeight){
+      stage.style.aspectRatio=video.videoWidth+" / "+video.videoHeight;
+      /* 縦動画が画面を占有しすぎないよう幅を絞る */
+      var maxH=window.innerHeight*0.72;
+      var wByH=maxH*video.videoWidth/video.videoHeight;
+      stage.style.maxWidth=wByH<stage.parentElement.clientWidth?wByH+"px":"";
+      var aspect=video.videoWidth/video.videoHeight;
+      var comMap=$("comMap");
+      comMap.style.aspectRatio=video.videoWidth+" / "+video.videoHeight;
+      comMap.style.width=aspect<1?"min(100%,"+Math.round(380*aspect)+"px)":"";
+    }
+    seek.max=isFinite(video.duration)?video.duration:0;
+    $("timeDur").textContent=fmtTime(video.duration);
+    forceFrame=true;
+    drawOverlay(); drawGraph(); updateStats();
+  });
+  video.addEventListener("error",function(){
+    if(!hasVideo) return;
+    setStatus("err","この動画を再生できませんでした",
+      "形式（コーデック）がブラウザ未対応の可能性があります。mp4形式で書き出し直して試してください。");
+  });
+  video.addEventListener("seeked",function(){ forceFrame=true; });
+  video.addEventListener("play",function(){
+    playIcon.innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  });
+  video.addEventListener("pause",function(){
+    playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
+    forceFrame=true;
+  });
+  video.addEventListener("ended",function(){
+    playIcon.innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
+  });
+
+  /* fps推定（コマ送り用） */
+  if(video.requestVideoFrameCallback){
+    var lastMediaTime=null;
+    var rvfc=function(now,meta){
+      if(lastMediaTime!=null){
+        var dt=meta.mediaTime-lastMediaTime;
+        if(dt>0.004&&dt<0.2){
+          var f=1/dt;
+          if(f>=10&&f<=120) fpsEst=fpsEst*0.8+f*0.2;
+        }
+      }
+      lastMediaTime=meta.mediaTime;
+      video.requestVideoFrameCallback(rvfc);
+    };
+    video.requestVideoFrameCallback(rvfc);
+  }
+
+  /* ---------- controls ---------- */
+  playBtn.addEventListener("click",function(){
+    if(analyzing) return;
+    if(video.paused||video.ended){
+      if(video.ended) video.currentTime=0;
+      video.play().catch(function(){});
+    }else video.pause();
+  });
+  function stepFrame(dir){
+    if(analyzing) return;
+    video.pause();
+    var dt=1/Math.max(10,Math.min(120,fpsEst));
+    var t=Math.max(0,Math.min(video.duration||0,video.currentTime+dir*dt));
+    video.currentTime=t;
+    forceFrame=true;
+  }
+  $("stepBack").addEventListener("click",function(){ stepFrame(-1); });
+  $("stepFwd").addEventListener("click",function(){ stepFrame(1); });
+  document.querySelectorAll("[data-rate]").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll("[data-rate]").forEach(function(x){x.classList.toggle("on",x===b);});
+      video.playbackRate=parseFloat(b.dataset.rate);
+    });
+  });
+  var seeking=false;
+  seek.addEventListener("input",function(){
+    seeking=true;
+    video.currentTime=parseFloat(seek.value);
+    $("timeNow").textContent=fmtTime(video.currentTime);
+  });
+  seek.addEventListener("change",function(){ seeking=false; forceFrame=true; });
+
+  /* ---------- 全編解析 ---------- */
+  function seekTo(t){
+    return new Promise(function(res){
+      if(Math.abs(video.currentTime-t)<0.001&&video.readyState>=2){ res(); return; }
+      var done=false;
+      var on=function(){ if(done) return; done=true; video.removeEventListener("seeked",on); res(); };
+      video.addEventListener("seeked",on);
+      setTimeout(on,2500);
+      video.currentTime=t;
+    });
+  }
+  function stopAnalyze(){
+    if(!analyzing) return;
+    analyzeToken++; analyzing=false;
+    cancelBtn.style.display="none"; progress.style.display="none";
+    analyzeBtn.disabled=!hasVideo;
+  }
+  cancelBtn.addEventListener("click",function(){
+    stopAnalyze();
+    setStatus("ok","解析を止めました","記録済みの範囲はグラフとCSVに使えます。");
+    drawGraph(); updateStats();
+  });
+  analyzeBtn.addEventListener("click",function(){
+    if(analyzing||!hasVideo) return;
+    if(!poseReady){
+      setStatus("busy","モデルの準備が終わるまで待ってください","準備完了後に、もう一度押してください。");
+      return;
+    }
+    runAnalyze();
+  });
+  async function runAnalyze(){
+    analyzing=true;
+    var token=++analyzeToken;
+    video.pause();
+    analyzeBtn.disabled=true; cancelBtn.style.display="";
+    progress.style.display=""; progressBar.style.width="0%";
+    var dur=video.duration;
+    var step=Math.max(1/20,dur/1200);
+    var total=Math.max(1,Math.floor(dur/step));
+    setStatus("busy","全編を解析中…","約"+total+"フレームを処理します。画面を閉じずにお待ちください。");
+    var i=0;
+    for(var t=0;t<=dur+0.001;t+=step){
+      if(token!==analyzeToken) return;
+      await seekTo(Math.min(t,dur));
+      if(token!==analyzeToken) return;
+      /* 前の処理が残っていれば待つ */
+      var guard=0;
+      while(busy&&guard++<100){ await new Promise(function(r){setTimeout(r,30);}); }
+      await sendFrame(true);
+      i++;
+      progressBar.style.width=Math.min(100,i/total*100)+"%";
+      if(i%8===0){ drawGraph(); updateStats(); }
+    }
+    if(token!==analyzeToken) return;
+    analyzing=false;
+    cancelBtn.style.display="none"; progress.style.display="none";
+    analyzeBtn.disabled=false;
+    var arr=sortedSamples();
+    var ok=arr.filter(function(s){return s.values;}).length;
+    setStatus("ok","全編解析が終わりました",
+      arr.length+"フレーム記録・検出率 "+(arr.length?Math.round(ok/arr.length*100):0)+"%。" +
+      (ok<arr.length*0.5?"検出率が低めです。全身が映る動画か確認してください。":"グラフのタップで各時刻へ移動できます。"));
+    await seekTo(0);
+    forceFrame=true;
+    drawGraph(); updateStats();
+  }
+
+  /* ---------- main loop ---------- */
+  function loop(){
+    requestAnimationFrame(loop);
+    if(hasVideo&&isFinite(video.duration)){
+      if(!seeking&&document.activeElement!==seek) seek.value=video.currentTime;
+      $("timeNow").textContent=fmtTime(video.currentTime);
+      if(!video.paused&&!analyzing&&performance.now()-lastGraphDraw>120) drawGraph();
+    }
+    if(poseReady&&hasVideo&&!analyzing){
+      if(forceFrame){ forceFrame=false; sendFrame(true); }
+      else if(!video.paused) sendFrame(false);
+    }
+  }
+  requestAnimationFrame(loop);
+
+  var resizeTimer=null;
+  window.addEventListener("resize",function(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(function(){ drawOverlay(); drawGraph(); draw3D(); },120);
+  });
+
+  selectMetric(selectedKey);
+  updateTiles(); drawGraph(); draw3D();
+  initPose();
+})();
+</script>
+</body>
+</html>
