@@ -444,11 +444,11 @@
           </div>
           <div class="ds-sync-row">
             <span class="ds-range-lab">開始</span>
-            <input type="range" id="curRangeStart" min="0" max="1" step="0.1" value="0" aria-label="有効範囲の開始時刻（秒）">
+            <input type="range" id="curRangeStart" min="0" max="1" step="0.01" value="0" aria-label="有効範囲の開始時刻（秒）">
           </div>
           <div class="ds-sync-row">
             <span class="ds-range-lab">終了</span>
-            <input type="range" id="curRangeEnd" min="0" max="1" step="0.1" value="1" aria-label="有効範囲の終了時刻（秒）">
+            <input type="range" id="curRangeEnd" min="0" max="1" step="0.01" value="1" aria-label="有効範囲の終了時刻（秒）">
           </div>
           <div class="ds-sync-btns">
             <button type="button" id="curRangeClear" disabled>解除（全体に戻す）</button>
@@ -2309,7 +2309,7 @@
   var curRangeValEl=$("curRangeVal"), curRangeClearEl=$("curRangeClear");
   function refreshCurRangeUI(){
     var dur=(isFinite(video.duration)&&video.duration>0)?video.duration:0;
-    var max=String(Math.max(0.1,Math.ceil(dur*10)/10));
+    var max=String(Math.max(0.01,Math.ceil(dur*100)/100));
     curRangeStartEl.max=max; curRangeEndEl.max=max;
     var dragging=document.activeElement===curRangeStartEl||
       document.activeElement===curRangeEndEl;
@@ -2398,7 +2398,7 @@
       top.appendChild(toggle); top.appendChild(del);
       row.appendChild(top);
 
-      /* 同期ポイント設定：スライダー（0.1秒刻み）＋プリセット＋解除 */
+      /* 同期ポイント設定：スライダー（0.01秒刻み）＋プリセット＋解除 */
       var dur=dsDuration(d);
       /* プリセット候補も有効範囲内だけで拾う */
       var feats=extractFeatures(rangeFiltered(d,rangeOf(d)));
@@ -2411,15 +2411,15 @@
       var srow=document.createElement("div"); srow.className="ds-sync-row";
       var stepDown=document.createElement("button");
       stepDown.type="button"; stepDown.className="ds-step"; stepDown.textContent="−";
-      stepDown.setAttribute("aria-label",d.name+"の同期ポイントを0.1秒前へ");
+      stepDown.setAttribute("aria-label",d.name+"の同期ポイントを0.01秒前へ");
       var slider=document.createElement("input");
       slider.type="range"; slider.min="0";
-      slider.max=String(Math.max(0.1,Math.ceil(dur*10)/10));
-      slider.step="0.1";
+      slider.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
+      slider.step="0.01";
       slider.setAttribute("aria-label",d.name+"の同期ポイント（秒）");
       var stepUp=document.createElement("button");
       stepUp.type="button"; stepUp.className="ds-step"; stepUp.textContent="＋";
-      stepUp.setAttribute("aria-label",d.name+"の同期ポイントを0.1秒後へ");
+      stepUp.setAttribute("aria-label",d.name+"の同期ポイントを0.01秒後へ");
       srow.appendChild(stepDown); srow.appendChild(slider); srow.appendChild(stepUp);
       var sbtns=document.createElement("div"); sbtns.className="ds-sync-btns";
       var presetLow=document.createElement("button");
@@ -2463,11 +2463,11 @@
       });
       stepDown.addEventListener("click",function(){
         var cur=syncOf(d);
-        applySync((cur==null?(lowT!=null?lowT:0):cur)-0.1,true);
+        applySync((cur==null?(lowT!=null?lowT:0):cur)-0.01,true);
       });
       stepUp.addEventListener("click",function(){
         var cur=syncOf(d);
-        applySync((cur==null?(lowT!=null?lowT:0):cur)+0.1,true);
+        applySync((cur==null?(lowT!=null?lowT:0):cur)+0.01,true);
       });
       presetLow.addEventListener("click",function(){
         if(lowT!=null) applySync(lowT,true);
@@ -2478,7 +2478,7 @@
       clearBtn.addEventListener("click",function(){ applySync(null,false); });
       refreshSyncUI();
 
-      /* 有効範囲設定：開始・終了スライダー（0.1秒刻み）＋解除（全体） */
+      /* 有効範囲設定：開始・終了スライダー（0.01秒刻み）＋解除（全体） */
       var rangeBox=document.createElement("div"); rangeBox.className="ds-sync";
       var rangeHead=document.createElement("div"); rangeHead.className="ds-sync-head";
       var rlab=document.createElement("span"); rlab.className="slab";
@@ -2491,8 +2491,8 @@
         lab.textContent=label;
         var s=document.createElement("input");
         s.type="range"; s.min="0";
-        s.max=String(Math.max(0.1,Math.ceil(dur*10)/10));
-        s.step="0.1";
+        s.max=String(Math.max(0.01,Math.ceil(dur*100)/100));
+        s.step="0.01";
         s.setAttribute("aria-label",d.name+"の有効範囲の"+label+"時刻（秒）");
         r.appendChild(lab); r.appendChild(s);
         return {row:r,slider:s};
