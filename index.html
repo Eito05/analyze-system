@@ -361,6 +361,26 @@
   .analysis ul{margin:0;padding-left:1.3em;line-height:1.85;font-size:13.5px}
   .analysis li{margin-bottom:4px}
   .analysis .small-note{color:var(--sub);font-size:12.5px;line-height:1.8;margin-top:8px}
+  .analysis .conclusion{
+    background:#10181e;border:1px solid var(--cyan);border-radius:12px;
+    padding:11px 13px;font-size:15px;font-weight:700;line-height:1.65;margin:0 0 12px;
+  }
+  .analysis h4{font-size:13.5px;margin:14px 0 6px;color:var(--sub)}
+  .analysis h4:first-of-type{margin-top:0}
+  /* 成功／失敗タグ */
+  .outcome-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .outcome-row .olab{font-size:13px;font-weight:700;color:var(--sub)}
+  .seg button[data-outcome="success"].on,.seg button[data-save-outcome="success"].on{background:var(--lime);color:#16240a}
+  .seg button[data-outcome="fail"].on,.seg button[data-save-outcome="fail"].on{background:var(--danger);color:#2b0d09}
+  .ds-outcome{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ds-outcome .olab{font-size:12.5px;font-weight:700;color:var(--sub)}
+  .ds-outcome .seg button{min-height:38px;padding:0 12px;font-size:12.5px}
+  .outcome-badge{
+    display:inline-block;border-radius:999px;padding:1px 9px;margin-left:8px;
+    font-size:11px;font-weight:800;vertical-align:2px;
+  }
+  .outcome-badge.success{background:var(--lime);color:#16240a}
+  .outcome-badge.fail{background:var(--danger);color:#2b0d09}
   @media(max-width:480px){
     .ds-top{flex-wrap:wrap}
     .cmp-row>div{padding:7px 7px;font-size:11.5px}
@@ -655,10 +675,19 @@
 
   <section class="card compare-card" id="compareCard" aria-label="保存と比較">
     <h2>保存と比較<span class="hint">直近3件まで・この端末内のみ</span></h2>
-    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。</p>
+    <p class="compare-how">比較のやり方：動画を解析 → ここで名前を付けて保存 → 別の動画でも同じことをして2件以上保存 → 保存データが「比較中」になると、下に重ねグラフ・比較表・自動分析が出ます。各保存データに同期ポイント（そろえたい瞬間）を設定すると、重ね表示を「同期ポイント」モードにして、その瞬間を0秒として前後で比べられます。有効範囲（開始〜終了）を設定すると、その範囲内だけで数値を計算し、範囲外はグラフで薄く表示します。同期ポイントと有効範囲は、動画の下の設定欄で姿勢を見ながら先に決めておくと保存に引き継がれます。保存後も、各データの骨格プレビュー（その時刻の姿勢）を見ながらスライダーで再調整できます。各データに「成功」「失敗」タグを付けると、自動分析が成功を基準に、失敗との違いと次に試すことを出します。</p>
     <div class="save-row">
       <input type="text" id="saveName" maxlength="40" placeholder="保存名（例：1回目・成功した登り）" aria-label="保存名">
       <button class="cbtn primary" id="saveBtn" type="button" disabled>現在の解析を保存</button>
+    </div>
+    <div class="outcome-row">
+      <span class="olab">この登りは</span>
+      <span class="seg" role="group" aria-label="保存する登りの成功・失敗タグ">
+        <button type="button" data-save-outcome="success">成功</button>
+        <button type="button" data-save-outcome="fail">失敗</button>
+        <button type="button" data-save-outcome="" class="on">未設定</button>
+      </span>
+      <span class="save-note" style="margin-top:0">成功と失敗を両方比較すると、成功を基準に違いと改善アドバイスを出します。タグは保存後にも変更できます。</span>
     </div>
     <div class="save-note">
       「全編を解析」などで記録した時系列データを名前を付けて保存できます。保存できるのは直近3件までで、4件目を保存すると最も古いものから自動で消えます。
@@ -689,9 +718,9 @@
     <div class="cmp-table" id="cmpTable" aria-label="比較表"></div>
 
     <div class="analysis" id="analysisBox">
-      <h3>自動分析（ルールベース）</h3>
+      <h3>自動分析・改善アドバイス（ルールベース）</h3>
       <div id="analysisBody">
-        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
+        <p class="small-note">保存データ2件以上を比較対象にすると、数値の差から主な違いを自動で文章化します。「成功」と「失敗」のタグを付けると、成功を基準に改善アドバイスまで出します。外部AIやAPIキーは使わず、この端末内だけで計算します。</p>
       </div>
     </div>
   </section>
@@ -1995,6 +2024,26 @@
     }
     var spVals=speedPct.map(function(p){return p.v;}).filter(function(v){return v!=null;});
     var spCmVals=speedCm.map(function(p){return p.v;}).filter(function(v){return v!=null;});
+    /* 踏切時間相当：沈み込み開始（最下点前2.5秒で最も高い位置）〜最下点〜
+       開始の高さまで戻る時点（戻らなければ最下点後2.5秒で最も高い位置） */
+    var sinkStart=null,riseEnd=null;
+    com.forEach(function(p){
+      if(p.t<=low.t&&p.t>=low.t-2.5&&(!sinkStart||p.y<sinkStart.y)) sinkStart=p;
+      if(p.t>=low.t&&p.t<=low.t+2.5&&(!riseEnd||p.y<riseEnd.y)) riseEnd=p;
+    });
+    for(var ri=0;ri<com.length;ri++){
+      if(com[ri].t>low.t&&com[ri].t<=low.t+2.5&&com[ri].y<=startY){ riseEnd=com[ri]; break; }
+    }
+    var sinkDur=sinkStart?low.t-sinkStart.t:null;
+    var riseDur=riseEnd?riseEnd.t-low.t:null;
+    /* 腰（股関節中点）の横位置。壁の位置自体は分からないので、
+       同じ撮影条件同士での相対比較（成功との差）にだけ使う */
+    var hipXs=det.map(function(s){
+      var p=s.values.pos;
+      return (p.hipL&&p.hipR)?(p.hipL[0]+p.hipR[0])/2:null;
+    }).filter(function(v){return v!=null;});
+    var hipXAvgPct=hipXs.length?
+      hipXs.reduce(function(a,b){return a+b;},0)/hipXs.length*100:null;
     var f={
       detCount:det.length,totalCount:ds.samples.length,
       duration:ds.duration||com[com.length-1].t,
@@ -2009,6 +2058,11 @@
       speedPctPts:speedPct,speedCmPts:speedCm,
       speedMaxPct:spVals.length?pctileOf(spVals,95):null,
       speedMaxCm:spCmVals.length?pctileOf(spCmVals,95):null,
+      sinkDur:sinkDur,riseDur:riseDur,
+      moveDur:(sinkDur!=null&&riseDur!=null)?sinkDur+riseDur:null,
+      hipXAvgPct:hipXAvgPct,
+      hipXAvgCm:(ds.calib&&hipXAvgPct!=null)?
+        hipXAvgPct/100*ds.calib.cmPerUnitY*aspect:null,
       minAngle:{},minAngleT:{},avgAngle:{},ext:{}
     };
     ["kneeL","kneeR","hipL","hipR","ankL","ankR","shL","shR","elL","elR","trunk"].forEach(function(k){
@@ -2249,7 +2303,7 @@
     var states,msg;
     if(sel>=2){
       states=["done","done","done","done"];
-      msg="保存 "+saved+"/3件・比較中 "+sel+"件。比較グラフ・比較表・自動分析を「保存と比較」に表示しています。";
+      msg="保存 "+saved+"/3件・比較中 "+sel+"件。比較グラフ・比較表・自動分析を「保存と比較」に表示しています（成功・失敗タグを付けると改善アドバイスも出ます）。";
     }else if(saved>=2){
       states=["done","done","done","current"];
       msg="保存 "+saved+"/3件。あとは保存データから2件以上を「比較中」にすると、比較と自動分析が出ます。";
@@ -2324,6 +2378,7 @@
       /* 同期ポイント・有効範囲なしの旧保存データもそのまま使えるよう正規化する */
       datasets.forEach(function(d){
         if(!(typeof d.syncT==="number"&&isFinite(d.syncT)&&d.syncT>=0)) d.syncT=null;
+        if(d.outcome!=="success"&&d.outcome!=="fail") d.outcome=null;
         if(!rangeOf(d)){ d.rangeStart=null; d.rangeEnd=null; }
       });
     }catch(e){ datasets=[]; }
@@ -2341,6 +2396,21 @@
     saveMsg.style.display=text?"":"none";
     saveMsg.style.color=isErr?"var(--danger)":"var(--lime)";
   }
+  /* 成功／失敗タグ（保存時に選択、保存後も各データで変更可・未設定可） */
+  var saveOutcome=null;
+  function outcomeLabel(v){ return v==="success"?"成功":v==="fail"?"失敗":"未設定"; }
+  function setSaveOutcome(v){
+    saveOutcome=(v==="success"||v==="fail")?v:null;
+    document.querySelectorAll("[data-save-outcome]").forEach(function(b){
+      b.classList.toggle("on",(b.dataset.saveOutcome||null)===saveOutcome);
+      b.setAttribute("aria-pressed",
+        (b.dataset.saveOutcome||null)===saveOutcome?"true":"false");
+    });
+  }
+  document.querySelectorAll("[data-save-outcome]").forEach(function(b){
+    b.addEventListener("click",function(){ setSaveOutcome(b.dataset.saveOutcome||null); });
+  });
+  setSaveOutcome(null);
   saveBtn.addEventListener("click",function(){
     var ds=currentDataset();
     if(detectedCount()<10) return;
@@ -2360,6 +2430,7 @@
       syncT:(typeof currentSyncT==="number"&&isFinite(currentSyncT))?currentSyncT:null,
       rangeStart:currentRange?currentRange.start:null,
       rangeEnd:currentRange?currentRange.end:null,
+      outcome:saveOutcome,
       samples:packSamples(ds.samples,600)
     };
     datasets.push(entry);
@@ -2390,7 +2461,9 @@
       "「"+entry.name+"」を保存しました（"+datasets.length+"/3件）。")+
       (entry.syncT!=null?"同期ポイント"+entry.syncT.toFixed(2)+"秒も一緒に保存しました。":"")+
       (rangeOf(entry)?"有効範囲"+fmtRange(rangeOf(entry))+"も一緒に保存しました。":"")+
+      (entry.outcome?"「"+outcomeLabel(entry.outcome)+"」タグも付けました。":"")+
       nextHint,false);
+    setSaveOutcome(null); /* 次の動画にタグを持ち越さない */
     renderCompareAll();
   });
 
@@ -2852,6 +2925,12 @@
       chip.style.background=color;
       var main=document.createElement("div"); main.className="ds-main";
       var nm=document.createElement("div"); nm.className="ds-name"; nm.textContent=d.name;
+      if(d.outcome==="success"||d.outcome==="fail"){
+        var ob=document.createElement("span");
+        ob.className="outcome-badge "+d.outcome;
+        ob.textContent=outcomeLabel(d.outcome);
+        nm.appendChild(ob);
+      }
       var det=d.samples.filter(function(s){return s.values;}).length;
       var meta=document.createElement("div"); meta.className="ds-meta";
       meta.textContent=fmtSavedAt(d.savedAt)+" 保存 ／ "+fmtTime(d.duration||0)+
@@ -2882,6 +2961,31 @@
       top.appendChild(chip); top.appendChild(main);
       top.appendChild(toggle); top.appendChild(del);
       row.appendChild(top);
+
+      /* 成功／失敗タグ（保存後も変更可） */
+      var ocRow=document.createElement("div"); ocRow.className="ds-outcome";
+      var ocLab=document.createElement("span"); ocLab.className="olab";
+      ocLab.textContent="結果タグ";
+      ocRow.appendChild(ocLab);
+      var ocSeg=document.createElement("span"); ocSeg.className="seg";
+      ocSeg.setAttribute("role","group");
+      ocSeg.setAttribute("aria-label",d.name+"の成功・失敗タグ");
+      [["success","成功"],["fail","失敗"],["","未設定"]].forEach(function(pair){
+        var b=document.createElement("button");
+        b.type="button"; b.textContent=pair[1];
+        if(pair[0]) b.dataset.outcome=pair[0];
+        var cur=(d.outcome==="success"||d.outcome==="fail")?d.outcome:"";
+        b.classList.toggle("on",pair[0]===cur);
+        b.setAttribute("aria-pressed",pair[0]===cur?"true":"false");
+        b.addEventListener("click",function(){
+          d.outcome=pair[0]?pair[0]:null;
+          persistDatasets();
+          renderCompareAll();
+        });
+        ocSeg.appendChild(b);
+      });
+      ocRow.appendChild(ocSeg);
+      row.appendChild(ocRow);
 
       /* 骨格プレビュー：スライダー操作中も見えるよう貼り付け表示にする */
       var pvWrap=document.createElement("div"); pvWrap.className="ds-preview-wrap";
@@ -3231,6 +3335,7 @@
     function xRange(x){ return allCalib?x.f.xRangeCm:x.f.xRangePct; }
     function speed(x){ return allCalib?x.f.speedMaxCm:x.f.speedMaxPct; }
     var rows=[
+      ["結果タグ",function(x){return outcomeLabel(x.ds.outcome);}],
       ["膝 左 最小内角（最大屈曲）",function(x){return fmtDeg(x.f.minAngle.kneeL);}],
       ["膝 右 最小内角（最大屈曲）",function(x){return fmtDeg(x.f.minAngle.kneeR);}],
       ["股関節 左 最小内角",function(x){return fmtDeg(x.f.minAngle.hipL);}],
@@ -3254,6 +3359,8 @@
       ["重心xの移動幅",function(x){return fmt1(xRange(x),unit);}],
       ["重心の最大速度",function(x){
         var v=speed(x); return v==null?"--":Math.round(v)+unit+"/秒";}],
+      ["踏切時間相当（沈み込み〜伸び上がり）",function(x){
+        return x.f.moveDur==null?"--":x.f.moveDur.toFixed(2)+"秒";}],
       ["膝 左 伸展開始−最下点",function(x){
         var e=x.f.ext.kneeL;
         return fmtDiffSec(e?e.diff:null)+(e?syncRelText(x,e.t):"");}],
@@ -3291,6 +3398,233 @@
     });
   }
 
+  /* 成功を基準にした改善アドバイス（ルールベース）。
+     比較対象に成功・失敗タグの両方があるときだけ動き、trueを返す。
+     数値根拠を必ず併記し、閾値未満の小さい差は言わない。 */
+  function renderSuccessFailAdvice(list,allCalib,body){
+    var succ=list.filter(function(x){return x.ds.outcome==="success";});
+    var fail=list.filter(function(x){return x.ds.outcome==="fail";});
+    if(!succ.length||!fail.length) return false;
+    var unit=allCalib?"cm":"%";
+    function avg(group,fn){
+      var vals=group.map(fn).filter(function(v){return v!=null&&isFinite(v);});
+      return vals.length?vals.reduce(function(a,b){return a+b;},0)/vals.length:null;
+    }
+    function sideAvg(x,keys,fn){
+      var vals=keys.map(function(k){return fn(x,k);})
+        .filter(function(v){return v!=null&&isFinite(v);});
+      return vals.length?vals.reduce(function(a,b){return a+b;},0)/vals.length:null;
+    }
+    var sLab=succ.length===1?"「"+succ[0].ds.name+"」（成功）":"成功"+succ.length+"件の平均";
+    var fLab=fail.length===1?"「"+fail[0].ds.name+"」（失敗）":"失敗"+fail.length+"件の平均";
+    function pair(sv,fv,fmt){ return "（成功 "+fmt(sv)+" / 失敗 "+fmt(fv)+"）"; }
+    function fmtU(v){ return v.toFixed(1)+unit; }
+    function relText(v){
+      return Math.abs(v)<0.08?"重心最下点とほぼ同時":
+        (v<0?"重心最下点より"+Math.abs(v).toFixed(2)+"秒前":
+             "重心最下点より"+v.toFixed(2)+"秒後");
+    }
+    var findings=[];
+    function add(score,title,diffText,advice,adviceKey){
+      findings.push({score:score,title:title,diff:diffText,
+                     advice:advice,adviceKey:adviceKey||title});
+    }
+
+    /* 沈み込み量 */
+    var sDepth=avg(succ,function(x){return allCalib?x.f.depthCm:x.f.depthPct;});
+    var fDepth=avg(fail,function(x){return allCalib?x.f.depthCm:x.f.depthPct;});
+    var depthThr=allCalib?5:3;
+    if(sDepth!=null&&fDepth!=null&&Math.abs(fDepth-sDepth)>=depthThr){
+      var dd=fDepth-sDepth;
+      if(dd<0) add(Math.abs(dd)/depthThr,"沈み込みの深さ",
+        "沈み込み量は"+fLab+"の方が"+Math.abs(dd).toFixed(1)+unit+"浅い"+pair(sDepth,fDepth,fmtU)+"。",
+        "もっと深く沈み込んでから切り返す（成功はあと約"+Math.abs(dd).toFixed(1)+unit+"深く沈んでいる）。","tame");
+      else add(Math.abs(dd)/depthThr,"沈み込みの深さ",
+        "沈み込み量は"+fLab+"の方が"+dd.toFixed(1)+unit+"深い"+pair(sDepth,fDepth,fmtU)+"。",
+        "沈み込みを浅くして、切り返しを速くする（成功は約"+dd.toFixed(1)+unit+"浅い沈み込みで切り返している）。","tame");
+    }
+
+    /* 膝・足首の伸展開始タイミング（重心最下点との前後） */
+    [["kneeL","kneeR","膝"],["ankL","ankR","足首"]].forEach(function(j){
+      var sExt=avg(succ,function(x){
+        return sideAvg(x,[j[0],j[1]],function(xx,k){
+          return xx.f.ext[k]?xx.f.ext[k].diff:null; });
+      });
+      var fExt=avg(fail,function(x){
+        return sideAvg(x,[j[0],j[1]],function(xx,k){
+          return xx.f.ext[k]?xx.f.ext[k].diff:null; });
+      });
+      if(sExt==null||fExt==null) return;
+      var late=fExt-sExt;
+      var signFlip=sExt<=0.08&&fExt>0.08;
+      if(late>=0.15||signFlip){
+        add((signFlip?2:1)+late/0.15,j[2]+"の切り返しタイミング",
+          j[2]+"の伸展開始は、成功が"+relText(sExt)+"、失敗が"+relText(fExt)+
+            "で、失敗の方が"+late.toFixed(2)+"秒遅い。"+
+            (j[2]==="膝"?"（上級者は最下点前に伸展開始する傾向がある）":""),
+          "切り返し（"+j[2]+"の伸展開始）を早める。成功は"+relText(sExt)+
+            "に伸ばし始めているので、沈み切る前から伸ばし始める意識で。","timing");
+      }else if(late<=-0.2){
+        add(Math.abs(late)/0.2,j[2]+"の切り返しタイミング",
+          j[2]+"の伸展開始は、成功が"+relText(sExt)+"、失敗が"+relText(fExt)+
+            "で、失敗の方が"+Math.abs(late).toFixed(2)+"秒早い。",
+          "切り返しが早すぎる可能性がある。成功（"+relText(sExt)+
+            "）に合わせて、沈み込みを待ってから伸ばし始める。","timing");
+      }
+    });
+
+    /* 膝最大屈曲（左右平均の最小内角） */
+    var sKnee=avg(succ,function(x){
+      return sideAvg(x,["kneeL","kneeR"],function(xx,k){return xx.f.minAngle[k];});
+    });
+    var fKnee=avg(fail,function(x){
+      return sideAvg(x,["kneeL","kneeR"],function(xx,k){return xx.f.minAngle[k];});
+    });
+    if(sKnee!=null&&fKnee!=null&&Math.abs(fKnee-sKnee)>=8){
+      var kd=fKnee-sKnee;
+      if(kd>0) add(kd/8,"膝の曲げの深さ",
+        "膝の最大屈曲は"+fLab+"の方が浅い（最小内角が"+Math.round(kd)+"°大きい）"+
+          pair(sKnee,fKnee,fmtDeg)+"。",
+        "膝をもっと曲げて溜める（成功は最小内角が約"+Math.round(kd)+"°小さいところまで曲げている）。","tame");
+      else add(Math.abs(kd)/8,"膝の曲げの深さ",
+        "膝の最大屈曲は"+fLab+"の方が深い（最小内角が"+Math.round(Math.abs(kd))+"°小さい）"+
+          pair(sKnee,fKnee,fmtDeg)+"。",
+        "膝を曲げすぎないようにして、伸ばし始めを速くする（成功は最小内角が約"+
+          Math.round(Math.abs(kd))+"°大きい）。","tame");
+    }
+
+    /* 体幹前傾（平均） */
+    var sTrunk=avg(succ,function(x){return x.f.avgAngle.trunk;});
+    var fTrunk=avg(fail,function(x){return x.f.avgAngle.trunk;});
+    if(sTrunk!=null&&fTrunk!=null&&Math.abs(fTrunk-sTrunk)>=5){
+      var td=fTrunk-sTrunk;
+      add(Math.abs(td)/5,"体幹の前傾",
+        "体幹前傾（平均）は"+fLab+"の方が"+Math.round(Math.abs(td))+"°"+
+          (td>0?"強い":"弱い")+pair(sTrunk,fTrunk,fmtDeg)+"。",
+        td>0?"上体を少し起こし気味にして、成功の前傾（平均"+fmtDeg(sTrunk)+"）に近づける。"
+            :"上体を壁側へ倒し気味にして、成功の前傾（平均"+fmtDeg(sTrunk)+"）に近づける。",
+        "trunk");
+    }
+
+    /* 重心x移動幅・腰の横位置（壁からの離れの目安） */
+    var sXR=avg(succ,function(x){return allCalib?x.f.xRangeCm:x.f.xRangePct;});
+    var fXR=avg(fail,function(x){return allCalib?x.f.xRangeCm:x.f.xRangePct;});
+    var xrThr=allCalib?5:4;
+    var sHip=allCalib?avg(succ,function(x){return x.f.hipXAvgCm;}):null;
+    var fHip=allCalib?avg(fail,function(x){return x.f.hipXAvgCm;}):null;
+    var hipDiff=(sHip!=null&&fHip!=null)?Math.abs(fHip-sHip):null;
+    if((sXR!=null&&fXR!=null&&fXR-sXR>=xrThr)||(hipDiff!=null&&hipDiff>=5)){
+      var parts=[];
+      if(sXR!=null&&fXR!=null&&fXR-sXR>=xrThr)
+        parts.push("重心xの移動幅は失敗の方が"+(fXR-sXR).toFixed(1)+unit+"大きい"+
+          pair(sXR,fXR,fmtU));
+      if(hipDiff!=null&&hipDiff>=5)
+        parts.push("腰の横位置（画面左端から）は成功と"+hipDiff.toFixed(1)+
+          "cm違う"+pair(sHip,fHip,fmtU));
+      add(Math.max(sXR!=null&&fXR!=null?(fXR-sXR)/xrThr:0,
+                   hipDiff!=null?hipDiff/5:0),
+        "横のブレ・腰の位置",
+        parts.join("。")+"。",
+        "腰を壁に近づける意識で、横のブレを減らす（成功の腰の位置・移動幅に近づける）。",
+        "wall");
+    }
+
+    /* 重心最大速度・踏切時間相当 */
+    var sSpd=avg(succ,function(x){return allCalib?x.f.speedMaxCm:x.f.speedMaxPct;});
+    var fSpd=avg(fail,function(x){return allCalib?x.f.speedMaxCm:x.f.speedMaxPct;});
+    var spdThr=sSpd!=null?Math.max(allCalib?10:8,sSpd*0.2):null;
+    if(sSpd!=null&&fSpd!=null&&sSpd-fSpd>=spdThr){
+      add((sSpd-fSpd)/spdThr,"動作の速さ",
+        "重心の最大速度は"+fLab+"の方が"+Math.round(sSpd-fSpd)+unit+"/秒遅い"+
+          pair(sSpd,fSpd,function(v){return Math.round(v)+unit+"/秒";})+"。",
+        "動作全体を速くする。沈み込みから伸び上がりまで、止まらず一気に。","speed");
+    }
+    var sMove=avg(succ,function(x){return x.f.moveDur;});
+    var fMove=avg(fail,function(x){return x.f.moveDur;});
+    if(sMove!=null&&fMove!=null&&fMove-sMove>=0.2&&fMove>=sMove*1.15){
+      add((fMove-sMove)/0.2,"踏切時間の長さ",
+        "踏切時間相当（沈み込み開始〜最下点〜伸び上がり）は"+fLab+"の方が"+
+          (fMove-sMove).toFixed(2)+"秒長い"+
+          pair(sMove,fMove,function(v){return v.toFixed(2)+"秒";})+"。",
+        "沈み込みから伸び上がりまでの時間を短くする。沈んだらすぐ切り返す。","speed");
+    }
+
+    findings.sort(function(a,b){return b.score-a.score;});
+
+    /* 結論を最初に1行 */
+    var concl=document.createElement("p"); concl.className="conclusion";
+    if(!findings.length){
+      concl.textContent="結論："+sLab+"と"+fLab+
+        "で、閾値を超える目立った数値差は見つかりませんでした。";
+    }else{
+      /* 結論では同じ系統（膝と足首のタイミング等）を重ねない */
+      var titles=[],seenKey={};
+      findings.forEach(function(fd){
+        if(titles.length<2&&!seenKey[fd.adviceKey]){
+          seenKey[fd.adviceKey]=true; titles.push(fd.title);
+        }
+      });
+      concl.textContent=titles.length===1?
+        "結論：一番の違いは「"+titles[0]+"」です。":
+        "結論：一番の違いは「"+titles[0]+"」と「"+titles[1]+"」です。";
+    }
+    body.appendChild(concl);
+
+    var h1=document.createElement("h4");
+    h1.textContent="違い（成功が基準）";
+    body.appendChild(h1);
+    var ul=document.createElement("ul");
+    if(!findings.length){
+      var li0=document.createElement("li");
+      li0.textContent="沈み込み・切り返しタイミング・膝の曲げ・体幹前傾・横のブレ・速度のどれも、"+
+        "はっきりした差とは言えない範囲でした。数値の詳細は比較表で確認できます。";
+      ul.appendChild(li0);
+    }
+    findings.slice(0,6).forEach(function(fd){
+      var li=document.createElement("li"); li.textContent=fd.diff;
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+
+    var h2=document.createElement("h4");
+    h2.textContent="次に試すこと";
+    body.appendChild(h2);
+    var ul2=document.createElement("ul");
+    var seen={},shownAdvice=0;
+    findings.forEach(function(fd){
+      if(shownAdvice>=3||seen[fd.adviceKey]) return;
+      seen[fd.adviceKey]=true; shownAdvice++;
+      var li=document.createElement("li"); li.textContent=fd.advice;
+      ul2.appendChild(li);
+    });
+    if(!shownAdvice){
+      ["有効範囲を動きの区間だけに絞って、もう一度比べる。",
+       "同期ポイントを同じ瞬間（例：重心最下点）にそろえて、重ねグラフで波形を見る。",
+       "同じ撮影位置・距離で成功と失敗をもう1本ずつ撮って比べる。"].forEach(function(t){
+        var li=document.createElement("li"); li.textContent=t;
+        ul2.appendChild(li);
+      });
+    }
+    body.appendChild(ul2);
+
+    var untagged=list.filter(function(x){
+      return x.ds.outcome!=="success"&&x.ds.outcome!=="fail";
+    });
+    var caveat=document.createElement("p"); caveat.className="small-note";
+    caveat.textContent=
+      "※姿勢推定からの計算値で、断定できるものではありません。"+
+      "撮影位置・距離・画角が違う動画同士では、実際の動きの差でなくても数値に差が出ます。"+
+      (list.some(function(x){return !!rangeOf(x.ds);})?
+        "有効範囲を設定したデータは範囲内の数値だけで計算しています。":"")+
+      (untagged.length?
+        "タグなしの"+untagged.map(function(x){return "「"+x.ds.name+"」";}).join("、")+
+        "はこの成功・失敗比較には入れていません。":"")+
+      (allCalib?"単位はcm（各データのキャリブレーション換算）です。":
+        "単位は画面に対する%です（キャリブレーションなしのデータを含むため）。");
+    body.appendChild(caveat);
+    return true;
+  }
+
   /* ルールベース自動分析：特徴量の差が閾値を超えた項目を文章化する */
   function renderAnalysis(list,allCalib){
     var body=$("analysisBody");
@@ -3306,6 +3640,7 @@
       body.appendChild(p);
       return;
     }
+    if(renderSuccessFailAdvice(list,allCalib,body)) return;
     var unit=allCalib?"cm":"%";
     var bullets=[],small=[];
     function name(i){ return "「"+list[i].ds.name+"」"; }
